@@ -23,7 +23,25 @@ Swift-Diagrams, and DiagramKit never depends on an engine.
   `DiagramRegistry`, moved here unchanged from Swift-Diagrams 0.3. Resolved
   design tokens reach the engines through it.
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in
-  JavaScriptCore or WebKit.
+  JavaScriptCore or WebKit:
+  - `WebDOM` installs a small deterministic browser surface in three
+    scripts, so browser chart libraries run in a bare JavaScriptCore context
+    without WebKit:
+    1. `runtime.js` (`DiagramKitRuntime`): fixed UTC clock, seeded
+       `Math.random`, virtual timers and animation frames run by the host
+       (`WebDOM.runTimers`), tracking of unhandled promise rejections,
+       recording console, `structuredClone`, no network.
+    2. `dom.js` (`DiagramKitDOM`): element trees, attributes, styles,
+       selectors, `innerHTML` as raw markup, inert events, XML serialization,
+       text metrics.
+    3. `canvas.js`: a 2D canvas with a pixel buffer, ink boxes for
+       `fillText`, stored-block PNG.
+
+    Loading defines only the two namespaces; `DiagramKitRuntime.install()`
+    and `DiagramKitDOM.install()` set globals for libraries that need them.
+  - `WebTextMeasurer` measures text with CoreText for that DOM's
+    `__measureText(cssFont, text)` host function; `CSSFont` parses CSS font
+    shorthands.
 It stays lean on purpose: no engine, no catalogue, no assets and no binary
 dependency. [Swift-VectorKit](https://github.com/ThorFuchs/Swift-VectorKit)
 ships a prebuilt Rust bridge that SwiftPM downloads for every package in the
@@ -33,8 +51,11 @@ WebAssembly for the native engines.
 
 ## Status
 
-The engine contract has moved here from Swift-Diagrams. `DiagramKitWeb` is an
-empty namespace that the copied engine code moves into next.
+The engine contract has moved here from Swift-Diagrams. `DiagramKitWeb` has
+the shared browser surface since 0.3.0: Swift-Plot runs Observable Plot on it, and
+Swift-AntV and Swift-PlantUML can replace their own copies of the same DOM
+with it. The scripts are tested in Node (`node --test Tests/JavaScript/*.test.mjs`) and in
+JavaScriptCore (`swift test`).
 
 0.2.0 removed the `DiagramKitVector` product and the Swift-VectorKit
 dependency of 0.1.0.

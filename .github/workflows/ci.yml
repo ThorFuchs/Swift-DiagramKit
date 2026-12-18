@@ -14,6 +14,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  javascript:
+    name: Browser surface / Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check and test the scripts
+        run: |
+          node --version
+          for f in Sources/DiagramKitWeb/Resources/*.js; do node --check "$f"; done
+          node --test Tests/JavaScript/*.test.mjs
+
   apple:
     name: Apple platforms / Xcode 27.2
     runs-on: xcode-27
