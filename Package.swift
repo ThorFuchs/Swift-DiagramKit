@@ -14,31 +14,26 @@ import PackageDescription
 //   `Diagrams` module.
 // - `DiagramKitWeb`: helpers for engines that run JavaScript in JavaScriptCore
 //   or WebKit.
-// - `DiagramKitVector`: the link to Swift-VectorKit (SVG to vector PDF). Its
-//   Rust bridge has no visionOS build, so the link is macOS and iOS only.
 //
-// It stays lean on purpose: no engine, no catalogue, no assets.
+// It stays lean on purpose: no engine, no catalogue, no assets, and no binary
+// dependency. Swift-VectorKit ships a prebuilt Rust bridge that SwiftPM
+// downloads for every package in the graph, so the engines that draw through
+// VectorKit depend on it directly instead of through DiagramKit.
 let package = Package(
     name: "Swift-DiagramKit",
     platforms: [.macOS(.v15), .iOS(.v18), .visionOS(.v2)],
     products: [
         .library(name: "DiagramKit", targets: ["DiagramKit"]),
         .library(name: "DiagramKitWeb", targets: ["DiagramKitWeb"]),
-        .library(name: "DiagramKitVector", targets: ["DiagramKitVector"]),
     ],
     dependencies: [
         .package(url: "https://github.com/ThorFuchs/Swift-DesignTokens.git", from: "0.1.0"),
-        .package(url: "https://github.com/ThorFuchs/Swift-VectorKit.git", from: "0.2.0"),
     ],
     targets: [
         .target(name: "DiagramKit", dependencies: [
             .product(name: "DesignTokens", package: "Swift-DesignTokens"),
         ]),
         .target(name: "DiagramKitWeb", dependencies: ["DiagramKit"]),
-        .target(name: "DiagramKitVector", dependencies: [
-            "DiagramKit",
-            .product(name: "VectorKit", package: "Swift-VectorKit", condition: .when(platforms: [.macOS, .iOS])),
-        ]),
         .testTarget(name: "DiagramKitTests", dependencies: ["DiagramKit"]),
     ],
     swiftLanguageModes: [.v6]
