@@ -481,6 +481,39 @@
     return null;
   }
 
+  // --- Events and the view -----------------------------------------------------------------------------------
+  // Events can be created and dispatched, but nothing listens: there is no user, so no interaction happens.
+  class Event {
+    constructor(type, init = {}) {
+      this.type = String(type);
+      this.bubbles = !!init.bubbles;
+      this.cancelable = !!init.cancelable;
+      this.composed = !!init.composed;
+      this.defaultPrevented = false;
+      this.target = null;
+      this.currentTarget = null;
+    }
+    preventDefault() { if (this.cancelable) this.defaultPrevented = true; }
+    stopPropagation() {}
+    stopImmediatePropagation() {}
+  }
+  class CustomEvent extends Event {
+    constructor(type, init = {}) { super(type, init); this.detail = init.detail === undefined ? null : init.detail; }
+  }
+  // The `defaultView` of a document from createDocument(): what libraries look up on the window of the
+  // document they were given. No timers or animation frames: work that waits for one never runs.
+  function createView(document) {
+    return {
+      document,
+      Event,
+      CustomEvent,
+      devicePixelRatio: 1,
+      getComputedStyle: () => ({ getPropertyValue: () => '' }),
+      addEventListener() {},
+      removeEventListener() {},
+    };
+  }
+
   // --- Document -----------------------------------------------------------------------------------------------
   class Document extends Node {
     constructor() {
@@ -492,7 +525,7 @@
       this.documentElement.appendChild(this.head);
       this.documentElement.appendChild(this.body);
       this.appendChild(this.documentElement);
-      this.defaultView = null;
+      this.defaultView = createView(this);
     }
     get nodeName() { return '#document'; }
     createElementNS(namespace, name) {
@@ -614,7 +647,7 @@
     version: 1,
     SVG_NS,
     XHTML_NS,
-    Node, Text, ProcessingInstruction, Raw, Fragment, Element, Document, Context2D,
+    Node, Text, ProcessingInstruction, Raw, Fragment, Element, Document, Context2D, Event, CustomEvent,
     createDocument: () => new Document(),
     serialize: (node) => serialize(node, null),
     metrics,
@@ -633,6 +666,8 @@
       g.SVGElement = Element;
       g.Text = Text;
       g.DocumentFragment = Fragment;
+      if (typeof g.Event !== 'function') g.Event = Event;
+      if (typeof g.CustomEvent !== 'function') g.CustomEvent = CustomEvent;
       return document;
     },
   };

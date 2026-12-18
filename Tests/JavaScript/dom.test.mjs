@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Tests dom.js in a bare V8 context, which like JavaScriptCore without WebKit has no DOM, console or timers.
-//   node --test Tests/JavaScript/
+//   node --test Tests/JavaScript/*.test.mjs
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
@@ -119,4 +119,15 @@ test("nothing loads", () => {
   run(context, "var failed = 0; DiagramKitDOM.install(); globalThis.setTimeout = (f) => f(); var s = document.createElement('script'); s.onerror = () => failed++; s.src = 'https://example.com/x.js';");
   assert.equal(run(context, "failed"), 1);
   assert.equal(run(context, "s.src"), "");
+});
+
+test("documents have a view with events", () => {
+  const context = load();
+  assert.equal(run(context, `(() => {
+    const d = DiagramKitDOM.createDocument();
+    const e = new d.defaultView.CustomEvent("input", {bubbles: true, detail: 3});
+    return [e.type, e.bubbles, e.detail, d.body.dispatchEvent(e), d.defaultView.document === d].join();
+  })()`), "input,true,3,true,true");
+  run(context, "DiagramKitDOM.install()");
+  assert.equal(run(context, "document.defaultView === globalThis && typeof Event"), "function");
 });

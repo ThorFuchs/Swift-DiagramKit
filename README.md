@@ -45,7 +45,7 @@ WebAssembly for the native engines.
 The engine contract has moved here from Swift-Diagrams. `DiagramKitWeb` has
 the shared DOM since 0.3.0: Swift-Plot runs Observable Plot on it, and
 Swift-AntV and Swift-PlantUML can replace their own copies of the same DOM
-with it. `dom.js` is tested in Node (`node --test Tests/JavaScript/`) and in
+with it. `dom.js` is tested in Node (`node --test Tests/JavaScript/*.test.mjs`) and in
 JavaScriptCore (`swift test`).
 
 0.2.0 removed the `DiagramKitVector` product and the Swift-VectorKit
