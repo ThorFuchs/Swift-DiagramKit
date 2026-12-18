@@ -13,8 +13,8 @@ import PackageDescription
 //   scene and export as they move here. Swift-Diagrams re-exports it as its
 //   `Diagrams` module.
 // - `DiagramKitWeb`: helpers for engines that run JavaScript in JavaScriptCore
-//   or WebKit: `WebDOM` (a small deterministic DOM, `dom.js`) and
-//   `WebTextMeasurer` (CoreText metrics for it).
+//   or WebKit: `WebDOM` (a deterministic browser surface in three layers:
+//   runtime.js, dom.js, canvas.js) and `WebTextMeasurer` (CoreText metrics).
 //
 // It stays lean on purpose: no engine, no catalogue, no assets, and no binary
 // dependency. Swift-VectorKit ships a prebuilt Rust bridge that SwiftPM
@@ -34,7 +34,9 @@ let package = Package(
         .target(name: "DiagramKit", dependencies: [
             .product(name: "DesignTokens", package: "Swift-DesignTokens"),
         ]),
-        .target(name: "DiagramKitWeb", dependencies: ["DiagramKit"], resources: [.copy("Resources/dom.js")]),
+        .target(name: "DiagramKitWeb", dependencies: ["DiagramKit"], resources: [
+            .copy("Resources/runtime.js"), .copy("Resources/dom.js"), .copy("Resources/canvas.js"),
+        ]),
         .testTarget(name: "DiagramKitTests", dependencies: ["DiagramKit"]),
         .testTarget(name: "DiagramKitWebTests", dependencies: ["DiagramKitWeb"]),
     ],

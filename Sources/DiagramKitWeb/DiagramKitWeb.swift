@@ -3,8 +3,9 @@
 
 /// Helpers for engines that run JavaScript in JavaScriptCore or WebKit.
 ///
-/// - ``WebDOM``: a small deterministic DOM, so browser chart libraries run in
-///   a bare JavaScriptCore context. Swift-Plot runs Observable Plot on it.
+/// - ``WebDOM``: a small deterministic browser surface in three layers
+///   (runtime, DOM core, canvas), so browser chart libraries run in a bare
+///   JavaScriptCore context. Swift-Plot runs Observable Plot on it.
 /// - ``WebTextMeasurer`` and ``CSSFont``: CoreText text metrics for that DOM.
 ///
 /// The host set-up, resource loading and error mapping that Swift-ECharts,

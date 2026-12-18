@@ -15,17 +15,17 @@ concurrency:
 
 jobs:
   javascript:
-    name: dom.js / Node
+    name: Browser surface / Node
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check and test dom.js
+      - name: Check and test the scripts
         run: |
           node --version
-          node --check Sources/DiagramKitWeb/Resources/dom.js
+          for f in Sources/DiagramKitWeb/Resources/*.js; do node --check "$f"; done
           node --test Tests/JavaScript/*.test.mjs
 
   apple:

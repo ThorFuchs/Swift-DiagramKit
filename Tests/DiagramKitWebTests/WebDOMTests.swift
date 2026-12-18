@@ -22,9 +22,11 @@ import ImageIO
     #expect(!CSSFont(parsing: "12px Avenir").isGenericFamily)
 }
 
-@Test func bundlesTheScript() throws {
-    let script = try WebDOM.script()
-    #expect(script.contains("globalThis") && script.contains("DiagramKitDOM"))
+@Test func bundlesTheScripts() throws {
+    #expect(try WebDOM.script("runtime.js").contains("DiagramKitRuntime"))
+    #expect(try WebDOM.script("dom.js").contains("DiagramKitDOM"))
+    #expect(try WebDOM.script("canvas.js").contains("createCanvas"))
+    #expect(WebDOM.scriptURL("other.js") == nil)
 }
 
 #if canImport(JavaScriptCore)
@@ -57,6 +59,23 @@ import ImageIO
     #expect(wide > narrow && narrow > 0)
     let measured = WebTextMeasurer.system.width(of: "WWWWWWWW", font: "12px sans-serif")
     #expect(abs(wide - measured) < 0.001)
+}
+
+@Test func runsVirtualTimers() throws {
+    let context = try #require(JSContext())
+    try WebDOM.install(in: context)
+    context.evaluateScript("""
+        DiagramKitRuntime.install();
+        var log = [];
+        setTimeout(() => log.push(performance.now()), 30);
+        requestAnimationFrame(() => log.push(new Date().getUTCFullYear()));
+        """)
+    #expect(try WebDOM.runTimers(in: context) == 2)
+    #expect(context.evaluateScript("log.join()")?.toString() == "2000,30")
+    context.evaluateScript("(function spin() { setTimeout(spin, 1); })()")
+    #expect(throws: DiagramError.engine("timers still pending after 50 ran")) {
+        try WebDOM.runTimers(in: context, limit: 50)
+    }
 }
 
 @Test func encodesCanvasesAsPNG() throws {

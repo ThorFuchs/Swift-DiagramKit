@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
-// Tests dom.js in a bare V8 context, which like JavaScriptCore without WebKit has no DOM, console or timers.
+// Tests runtime.js, dom.js and canvas.js in a bare V8 context, which like JavaScriptCore without WebKit has no DOM, console or timers.
 //   node --test Tests/JavaScript/*.test.mjs
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../../Sources/DiagramKitWeb/Resources/dom.js", import.meta.url), "utf8");
-function load() {
+const resource = (name) => readFileSync(new URL(`../../Sources/DiagramKitWeb/Resources/${name}`, import.meta.url), "utf8");
+const scripts = ["runtime.js", "dom.js", "canvas.js"].map((name) => [name, resource(name)]);
+function load(names = ["runtime.js", "dom.js", "canvas.js"]) {
   const context = vm.createContext({});
-  vm.runInContext(source, context);
+  for (const [name, source] of scripts) if (names.includes(name)) vm.runInContext(source, context, {filename: name});
   return context;
 }
 const run = (context, code) => vm.runInContext(code, context);
 
-test("defines only DiagramKitDOM until install()", () => {
+test("defines only the namespaces until install()", () => {
   const context = load();
-  assert.deepEqual(Object.keys(context), ["DiagramKitDOM"]);
+  assert.deepEqual(Object.keys(context).sort(), ["DiagramKitDOM", "DiagramKitRuntime"]);
   run(context, "DiagramKitDOM.install()");
   assert.equal(run(context, "document.body.tagName"), "body");
   assert.equal(run(context, "new XMLSerializer().serializeToString(document.createElementNS(DiagramKitDOM.SVG_NS, 'svg'))"),
@@ -130,4 +131,57 @@ test("documents have a view with events", () => {
   })()`), "input,true,3,true,true");
   run(context, "DiagramKitDOM.install()");
   assert.equal(run(context, "document.defaultView === globalThis && typeof Event"), "function");
+});
+
+test("without canvas.js, canvases are plain elements", () => {
+  const context = load(["dom.js"]);
+  assert.equal(run(context, "typeof DiagramKitDOM.createDocument().createElement('canvas').getContext"), "undefined");
+  assert.throws(() => load(["canvas.js"]), /canvas.js needs dom.js/);
+});
+
+test("fillText paints the ink box", () => {
+  const context = load();
+  run(context, "globalThis.__measureText = (font, text) => [text.length * 2, 3, 1, 4, 2]");
+  assert.equal(run(context, `(() => {
+    const c = DiagramKitDOM.createDocument().createElement("canvas"); c.width = 10; c.height = 10;
+    const g = c.getContext("2d"); g.fillStyle = "#000"; g.textBaseline = "top";
+    g.fillText("ab", 1, 2);
+    const px = g.getImageData(0, 0, 10, 10).data, rows = [];
+    for (let y = 0; y < 10; y++) { let row = ""; for (let x = 0; x < 10; x++) row += px[(y * 10 + x) * 4 + 3] ? "#" : "."; rows.push(row); }
+    return rows.join("/");
+  })()`), "........../........../........../.####...../.####...../.####...../.####...../........../........../..........");
+});
+
+test("runtime: fixed clock, seeded random, virtual timers", () => {
+  const context = load(["runtime.js"]);
+  run(context, "DiagramKitRuntime.install()");
+  assert.equal(run(context, "new Date().toISOString()"), "2000-01-01T00:00:00.000Z");
+  assert.equal(run(context, "Date.now()"), 946684800000);
+  assert.equal(run(context, "typeof Date()"), "string");
+  const first = run(context, "[Math.random(), Math.random()].join()");
+  run(context, "DiagramKitRuntime.reseed()");
+  assert.equal(run(context, "[Math.random(), Math.random()].join()"), first);
+  run(context, `var log = [];
+    setTimeout(() => log.push("b" + performance.now()), 20);
+    setTimeout(() => log.push("a" + performance.now()), 10);
+    requestAnimationFrame((t) => log.push("f" + t));
+    var iv = setInterval(() => { log.push("i"); if (log.filter((x) => x === "i").length === 2) clearInterval(iv); }, 5);`);
+  let steps = 0;
+  while (run(context, "__runTimer()")) steps++;
+  assert.equal(run(context, "log.join()"), "i,a10,i,f16,b20");
+  assert.equal(steps, 5);
+});
+
+test("runtime: late errors, console, structuredClone, no network", async () => {
+  const context = load(["runtime.js"]);
+  run(context, "DiagramKitRuntime.install(); Promise.reject(new Error('lost')); Promise.reject(new Error('caught')).catch(() => {}); console.warn('w', 1)");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(JSON.parse(run(context, "JSON.stringify(__lateErrors)")), ["lost"]);
+  assert.equal(run(context, "__messages.join()"), "warn: w 1");
+  assert.equal(run(context, "(() => { const a = {d: new Date(5), m: new Map([[1, [2]]])}; a.self = a; const b = structuredClone(a); return b.self === b && b.d.getTime() === 5 && b.m.get(1)[0] === 2 && b !== a; })()"), true);
+  assert.equal(run(context, "typeof fetch + typeof XMLHttpRequest"), "undefinedundefined");
+  assert.throws(() => run(context, "new Image()"), /not available/);
+  assert.equal(run(context, "window === globalThis"), true);
+  run(context, "DiagramKitRuntime.reset()");
+  assert.equal(run(context, "__lateErrors.length + __messages.length"), 0);
 });
