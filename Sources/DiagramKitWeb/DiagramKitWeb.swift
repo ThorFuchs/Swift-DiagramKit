@@ -3,7 +3,12 @@
 
 /// Helpers for engines that run JavaScript in JavaScriptCore or WebKit.
 ///
+/// - ``WebDOM``: a small deterministic DOM, so browser chart libraries run in
+///   a bare JavaScriptCore context. Swift-Plot runs Observable Plot on it.
+/// - ``WebTextMeasurer`` and ``CSSFont``: CoreText text metrics for that DOM.
+///
 /// The host set-up, resource loading and error mapping that Swift-ECharts,
 /// Swift-Vega-Lite, Swift-AntV, Swift-PlantUML and Swift-Mermaid each carry
-/// today move here one at a time.
+/// today move here one at a time; AntV and PlantUML carry their own copies of
+/// this DOM until they move.
 public enum DiagramKitWeb {}
