@@ -22,7 +22,7 @@ Swift-Diagrams, and DiagramKit never depends on an engine.
   `DiagramRequest`, `DiagramArtwork`, `DiagramError`, `DiagramLanguage` and
   `DiagramRegistry`, moved here unchanged from Swift-Diagrams 0.3. Resolved
   design tokens reach the engines through it.
-  Since 0.4, `DiagramRequest.style` (`DiagramStyle`: font, ink, background,
+  Since 0.3.1, `DiagramRequest.style` (`DiagramStyle`: font, ink, background,
   line and accent color, data palette) lets a document's style sheet reach
   every engine; each engine fills its own defaults from it, and what the
   source sets itself wins.
