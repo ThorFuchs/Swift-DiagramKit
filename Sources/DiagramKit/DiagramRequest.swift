@@ -36,13 +36,19 @@ public struct DiagramRequest: Hashable, Sendable, Codable {
     /// HTML page. Nil lets the engine choose. Engines reject an invalid
     /// prefix with ``DiagramError/invalidOptions(_:)``.
     public var idPrefix: String?
+    /// The document style the diagram takes on (font, ink, lines, palette),
+    /// for ``appearance``. Nil draws with the engine's own theme. What the
+    /// source sets itself wins. Engines reject an invalid style with
+    /// ``DiagramError/invalidOptions(_:)`` (see ``DiagramStyle/validate()``).
+    public var style: DiagramStyle?
 
     public init(language: DiagramLanguage, source: String, appearance: DiagramAppearance = .light,
-                chartSize: DiagramSize? = nil, idPrefix: String? = nil) {
+                chartSize: DiagramSize? = nil, idPrefix: String? = nil, style: DiagramStyle? = nil) {
         self.language = language
         self.source = source
         self.appearance = appearance
         self.chartSize = chartSize
         self.idPrefix = idPrefix
+        self.style = style
     }
 }
