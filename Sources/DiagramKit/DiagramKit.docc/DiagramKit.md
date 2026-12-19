@@ -19,6 +19,8 @@ It contains no engine, no catalogue and no assets.
 
 - ``DiagramRegistry``
 - ``DiagramRequest``
+- ``DiagramStyle``
+- ``DiagramColor``
 - ``DiagramArtwork``
 
 ### Languages
