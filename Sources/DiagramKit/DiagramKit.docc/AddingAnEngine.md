@@ -9,6 +9,14 @@ returns ``DiagramArtwork``, maps its own errors to ``DiagramError``, and may
 answer ``DiagramEngine/cached(_:)``, ``DiagramEngine/prewarm()`` and
 ``DiagramEngine/reset()``.
 
+## Take on the document style
+
+A request may carry a ``DiagramStyle``: font family and size, ink, background,
+line and accent color, and a data palette. Call ``DiagramStyle/validate()``
+first, then map each field that is set to the engine's own options (a theme,
+default attributes or a config). Fill defaults only: what the source sets
+itself wins. Nil fields keep the engine's own values.
+
 ## Describe and register it
 
 A ``DiagramEngineDescriptor`` names the language, its fence names and file name

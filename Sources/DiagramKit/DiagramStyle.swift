@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+
+/// An sRGB color with alpha, as in a style sheet.
+public struct DiagramColor: Hashable, Sendable, Codable, CustomStringConvertible {
+    /// Red, green, blue and alpha, 0 to 255.
+    public var red: UInt8
+    public var green: UInt8
+    public var blue: UInt8
+    public var alpha: UInt8
+
+    public init(red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8 = 255) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.alpha = alpha
+    }
+
+    /// A color from `#RGB`, `#RRGGBB` or `#RRGGBBAA`, with or without `#`;
+    /// nil for anything else.
+    public init?(hex: String) {
+        var text = Substring(hex)
+        if text.first == "#" { text = text.dropFirst() }
+        guard text.allSatisfy(\.isHexDigit) else { return nil }
+        let digits = text.count == 3 ? String(text.flatMap { [$0, $0] }) : String(text)
+        guard digits.count == 6 || digits.count == 8, let value = UInt32(digits, radix: 16) else { return nil }
+        let full = digits.count == 6 ? value << 8 | 0xFF : value
+        self.init(red: UInt8(full >> 24 & 0xFF), green: UInt8(full >> 16 & 0xFF), blue: UInt8(full >> 8 & 0xFF),
+                  alpha: UInt8(full & 0xFF))
+    }
+
+    /// `#RRGGBB` when opaque, else `#RRGGBBAA`, in capitals.
+    public var hex: String {
+        let rgb = [red, green, blue] + (alpha == 255 ? [] : [alpha])
+        return "#" + rgb.map { byte in
+            let text = String(byte, radix: 16, uppercase: true)
+            return text.count == 1 ? "0" + text : text
+        }.joined()
+    }
+
+    /// `#RRGGBB` without alpha, for formats that take no alpha.
+    public var opaqueHex: String { DiagramColor(red: red, green: green, blue: blue).hex }
+
+    public var description: String { hex }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let text = try container.decode(String.self)
+        guard let color = DiagramColor(hex: text) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not a hex color: \(text)")
+        }
+        self = color
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(hex)
+    }
+}
+
+/// The document style a diagram takes on: its font, ink, lines and the
+/// colors of its data, so diagrams look like the text around them.
+///
+/// Every field is optional; an engine leaves its own default where a field is
+/// nil. What the diagram source sets itself wins over the style (a Mermaid
+/// `%%{init}%%`, an ECharts `color`, a Vega-Lite `config`, a Graphviz
+/// attribute, a PlantUML `skinparam`): the style only fills defaults.
+public struct DiagramStyle: Hashable, Sendable, Codable {
+    /// The longest font family name a style may carry.
+    public static let maximumFamilyLength = 100
+    /// The palette's size limits, when it has colors.
+    public static let paletteSizes = 2...16
+
+    /// The text font family, such as `Literata`; one family, no list. The
+    /// engines add a generic fallback themselves.
+    public var fontFamily: String?
+    /// The text size in points.
+    public var fontSize: Double?
+    /// The color of text.
+    public var ink: DiagramColor?
+    /// The diagram's background; nil keeps it transparent.
+    public var background: DiagramColor?
+    /// The color of lines, edges and axes.
+    public var lineColor: DiagramColor?
+    /// The color of emphasized shapes, such as nodes and the first series.
+    public var accent: DiagramColor?
+    /// The colors of data series and categories, in order; empty keeps the
+    /// engine's palette.
+    public var palette: [DiagramColor]
+
+    public init(fontFamily: String? = nil, fontSize: Double? = nil, ink: DiagramColor? = nil,
+                background: DiagramColor? = nil, lineColor: DiagramColor? = nil, accent: DiagramColor? = nil,
+                palette: [DiagramColor] = []) {
+        self.fontFamily = fontFamily
+        self.fontSize = fontSize
+        self.ink = ink
+        self.background = background
+        self.lineColor = lineColor
+        self.accent = accent
+        self.palette = palette
+    }
+
+    /// Whether the style changes nothing.
+    public var isEmpty: Bool { self == DiagramStyle() }
+
+    /// Checks what engines write into sources and options: a font family of
+    /// at most ``maximumFamilyLength`` characters without quotes, backslashes,
+    /// control characters or syntax characters (`;{}<>[]=`), a positive
+    /// finite size up to 200 points, and 2 to 16 palette colors.
+    ///
+    /// - Throws: ``DiagramError/invalidOptions(_:)``.
+    public func validate() throws {
+        if let family = fontFamily {
+            let forbidden = Set("\"'\\`;{}<>[]=")
+            let valid = !family.isEmpty && family.count <= Self.maximumFamilyLength
+                && family.trimmingCharacters(in: .whitespaces) == family
+                && !family.unicodeScalars.contains { $0.properties.generalCategory == .control }
+                && !family.contains { forbidden.contains($0) || $0.isNewline }
+            guard valid else { throw DiagramError.invalidOptions("font family \(family.debugDescription)") }
+        }
+        if let size = fontSize, !(size.isFinite && size > 0 && size <= 200) {
+            throw DiagramError.invalidOptions("font size \(size)")
+        }
+        if !palette.isEmpty && !Self.paletteSizes.contains(palette.count) {
+            throw DiagramError.invalidOptions("a palette needs 2 to 16 colors, not \(palette.count)")
+        }
+    }
+}
