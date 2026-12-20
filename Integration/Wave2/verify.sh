@@ -34,10 +34,10 @@ out, scratch, variant = sys.argv[1:4]
 pins = json.load(open(f"{out}/Package.resolved"))["pins"]
 rows = sorted((p["identity"], p["state"].get("version") or "-", p["state"]["revision"]) for p in pins)
 expected = {
-    "swift-fonts": "8411d3c42b4a4a24a0cdb879efcce0281dc8e20c",
-    "swift-typography": "d163a6e1fe806a431aaa76297139e87ee5729997",
+    "swift-fonts": "4173189ef95056d3b37779f17cb385736a3fc991",
+    "swift-typography": "119a54f6582539db2d00733ba2d2c924aabbff6d",
     "swift-color": "ecd39842dc2a859a720fcafe2ed3c910b4c0d585",   # 0.1.1
-    "swift-designtokens": "4954e2b57a21360fd45c06bb8536d7062b1539aa",
+    "swift-designtokens": "219b5643d31b863bd5968ae2c147f9481a11013c",
 }
 problems = []
 by_id = {r[0]: r for r in rows}

@@ -30,10 +30,10 @@ var targets: [Target] = [
 ]
 if candidate {
     dependencies += [
-        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", revision: "8411d3c42b4a4a24a0cdb879efcce0281dc8e20c"),
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "d163a6e1fe806a431aaa76297139e87ee5729997"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", revision: "4173189ef95056d3b37779f17cb385736a3fc991"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "119a54f6582539db2d00733ba2d2c924aabbff6d"),
         .package(url: "https://github.com/ThorFuchs/Swift-Color.git", exact: "0.1.1"),
-        .package(url: "https://github.com/ThorFuchs/Swift-DesignTokens.git", revision: "4954e2b57a21360fd45c06bb8536d7062b1539aa"),
+        .package(url: "https://github.com/ThorFuchs/Swift-DesignTokens.git", revision: "219b5643d31b863bd5968ae2c147f9481a11013c"),
     ]
     targets.append(.testTarget(name: "Wave2HandoffTests", dependencies: [
         .product(name: "DiagramKit", package: "Swift-DiagramKit"),

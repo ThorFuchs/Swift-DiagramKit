@@ -1,5 +1,5 @@
 {
-  "originHash" : "0bd56b6072ffe354f9dd00e9293245512364007b67704afc9e57ac4abf371c39",
+  "originHash" : "402792ca599fbce78c4ea20c2ae7b916265d280f95b50246eb980de8f94f89a5",
   "pins" : [
     {
       "identity" : "swift-asn1",
@@ -33,7 +33,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-DesignTokens.git",
       "state" : {
-        "revision" : "4954e2b57a21360fd45c06bb8536d7062b1539aa"
+        "revision" : "219b5643d31b863bd5968ae2c147f9481a11013c"
       }
     },
     {
@@ -41,7 +41,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Fonts.git",
       "state" : {
-        "revision" : "8411d3c42b4a4a24a0cdb879efcce0281dc8e20c"
+        "revision" : "4173189ef95056d3b37779f17cb385736a3fc991"
       }
     },
     {
@@ -49,7 +49,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Typography.git",
       "state" : {
-        "revision" : "d163a6e1fe806a431aaa76297139e87ee5729997"
+        "revision" : "119a54f6582539db2d00733ba2d2c924aabbff6d"
       }
     }
   ],
