@@ -100,6 +100,19 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         self.palette = palette
     }
 
+    /// Decodes a style in which every key may be absent, as written by hand or
+    /// by a style sheet; an absent palette is empty and keeps the engine's.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        fontFamily = try container.decodeIfPresent(String.self, forKey: .fontFamily)
+        fontSize = try container.decodeIfPresent(Double.self, forKey: .fontSize)
+        ink = try container.decodeIfPresent(DiagramColor.self, forKey: .ink)
+        background = try container.decodeIfPresent(DiagramColor.self, forKey: .background)
+        lineColor = try container.decodeIfPresent(DiagramColor.self, forKey: .lineColor)
+        accent = try container.decodeIfPresent(DiagramColor.self, forKey: .accent)
+        palette = try container.decodeIfPresent([DiagramColor].self, forKey: .palette) ?? []
+    }
+
     /// Whether the style changes nothing.
     public var isEmpty: Bool { self == DiagramStyle() }
 
