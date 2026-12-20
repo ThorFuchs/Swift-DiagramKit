@@ -1,0 +1,52 @@
+name: Wave 2 client
+
+# The isolated consumer-qualification client in Integration/Wave2 (issue #8).
+# Runs only when the client changes or on demand; the package's own CI is ci.yml.
+on:
+  pull_request:
+    paths: [Integration/Wave2/**, .github/workflows/wave2.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client:
+    name: ${{ matrix.os }} / ${{ matrix.variant }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux, macos]
+        variant: [baseline, candidate]
+    runs-on: ${{ matrix.os == 'linux' && 'ubuntu-latest' || 'xcode-27' }}
+    container: ${{ matrix.os == 'linux' && 'swift:6.4' || '' }}
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_27.2.app/Contents/Developer' || '' }}
+      WAVE2_VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # python3 for verify.sh; HarfBuzz and FreeType because the candidate Swift-Typography
+      # declares them as system libraries on Linux (the baseline graph needs neither).
+      - name: Install python3 and system libraries (Linux container)
+        if: matrix.os == 'linux'
+        run: >-
+          apt-get update -q && apt-get install -yq --no-install-recommends
+          python3 pkg-config libharfbuzz-dev libfreetype-dev
+      - name: Verify
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          Integration/Wave2/verify.sh
+      - name: Record
+        if: always()
+        run: |
+          cd Integration/Wave2/results/*-"$WAVE2_VARIANT" || exit 0
+          cat resolution.md summary.txt || true
+          tail -n 40 build.log test.log || true
