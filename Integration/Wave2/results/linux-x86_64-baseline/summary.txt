@@ -1,1 +1,1 @@
-✔ Test run with 2 tests in 0 suites passed after 0.003 seconds.
+✔ Test run with 2 tests in 0 suites passed after 0.010 seconds.

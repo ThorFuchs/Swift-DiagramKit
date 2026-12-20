@@ -1,36 +1,36 @@
 Fetching https://github.com/ThorFuchs/Swift-Fonts.git
 [1/1986] Fetching swift-fonts
-Fetched https://github.com/ThorFuchs/Swift-Fonts.git (3.84s)
+Fetched https://github.com/ThorFuchs/Swift-Fonts.git (3.88s)
 Fetching https://github.com/ThorFuchs/Swift-Typography.git
 [4/375] Fetching swift-typography
-Fetched https://github.com/ThorFuchs/Swift-Typography.git (0.53s)
+Fetched https://github.com/ThorFuchs/Swift-Typography.git (0.54s)
 Fetching https://github.com/ThorFuchs/Swift-DesignTokens.git
 [1/218] Fetching swift-designtokens
 Fetched https://github.com/ThorFuchs/Swift-DesignTokens.git (0.45s)
-Fetching https://github.com/apple/swift-crypto.git
 Fetching https://github.com/ThorFuchs/Swift-Color.git
-[1/68] Fetching swift-color
-[69/19413] Fetching swift-color, swift-crypto
-Fetched https://github.com/apple/swift-crypto.git (1.53s)
-Fetched https://github.com/ThorFuchs/Swift-Color.git (1.53s)
+Fetching https://github.com/apple/swift-crypto.git
+[2/68] Fetching swift-color
+Fetched https://github.com/ThorFuchs/Swift-Color.git (0.36s)
+[1/19345] Fetching swift-crypto
+Fetched https://github.com/apple/swift-crypto.git (1.62s)
 Computing version for https://github.com/ThorFuchs/Swift-Color.git
-Computed https://github.com/ThorFuchs/Swift-Color.git at 0.1.1 (1.77s)
+Computed https://github.com/ThorFuchs/Swift-Color.git at 0.1.1 (1.98s)
 Computing version for https://github.com/apple/swift-crypto.git
-Computed https://github.com/apple/swift-crypto.git at 5.4.0 (0.32s)
+Computed https://github.com/apple/swift-crypto.git at 5.4.0 (0.43s)
 Fetching https://github.com/apple/swift-asn1.git
 [1/2179] Fetching swift-asn1
-Fetched https://github.com/apple/swift-asn1.git (0.44s)
+Fetched https://github.com/apple/swift-asn1.git (0.56s)
 Computing version for https://github.com/apple/swift-asn1.git
-Computed https://github.com/apple/swift-asn1.git at 1.8.1 (0.69s)
-Creating working copy for https://github.com/apple/swift-crypto.git
-Working copy of https://github.com/apple/swift-crypto.git resolved at 5.4.0
-Creating working copy for https://github.com/ThorFuchs/Swift-Color.git
-Working copy of https://github.com/ThorFuchs/Swift-Color.git resolved at 0.1.1
-Creating working copy for https://github.com/apple/swift-asn1.git
-Working copy of https://github.com/apple/swift-asn1.git resolved at 1.8.1
-Creating working copy for https://github.com/ThorFuchs/Swift-DesignTokens.git
-Working copy of https://github.com/ThorFuchs/Swift-DesignTokens.git resolved at 4954e2b57a21360fd45c06bb8536d7062b1539aa
+Computed https://github.com/apple/swift-asn1.git at 1.8.1 (0.99s)
 Creating working copy for https://github.com/ThorFuchs/Swift-Typography.git
 Working copy of https://github.com/ThorFuchs/Swift-Typography.git resolved at d163a6e1fe806a431aaa76297139e87ee5729997
+Creating working copy for https://github.com/ThorFuchs/Swift-DesignTokens.git
+Working copy of https://github.com/ThorFuchs/Swift-DesignTokens.git resolved at 4954e2b57a21360fd45c06bb8536d7062b1539aa
+Creating working copy for https://github.com/apple/swift-asn1.git
+Working copy of https://github.com/apple/swift-asn1.git resolved at 1.8.1
+Creating working copy for https://github.com/ThorFuchs/Swift-Color.git
+Working copy of https://github.com/ThorFuchs/Swift-Color.git resolved at 0.1.1
 Creating working copy for https://github.com/ThorFuchs/Swift-Fonts.git
 Working copy of https://github.com/ThorFuchs/Swift-Fonts.git resolved at 8411d3c42b4a4a24a0cdb879efcce0281dc8e20c
+Creating working copy for https://github.com/apple/swift-crypto.git
+Working copy of https://github.com/apple/swift-crypto.git resolved at 5.4.0

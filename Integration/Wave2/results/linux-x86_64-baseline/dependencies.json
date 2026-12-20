@@ -23,7 +23,7 @@
           "name": "Swift-DesignTokens",
           "url": "https://github.com/ThorFuchs/Swift-DesignTokens.git",
           "version": "0.2.1",
-          "path": "/tmp/tmp.MWa6Fd14WB/checkouts/Swift-DesignTokens",
+          "path": "/tmp/tmp.FGuFuiz2J6/checkouts/Swift-DesignTokens",
           "traits": [
             "default"
           ],
@@ -33,7 +33,7 @@
               "name": "Swift-Typography",
               "url": "https://github.com/ThorFuchs/Swift-Typography.git",
               "version": "0.1.1",
-              "path": "/tmp/tmp.MWa6Fd14WB/checkouts/Swift-Typography",
+              "path": "/tmp/tmp.FGuFuiz2J6/checkouts/Swift-Typography",
               "traits": [
                 "default"
               ],
@@ -43,7 +43,7 @@
                   "name": "Swift-Fonts",
                   "url": "https://github.com/ThorFuchs/Swift-Fonts.git",
                   "version": "0.2.0",
-                  "path": "/tmp/tmp.MWa6Fd14WB/checkouts/Swift-Fonts",
+                  "path": "/tmp/tmp.FGuFuiz2J6/checkouts/Swift-Fonts",
                   "traits": [
                     "default"
                   ],
@@ -58,7 +58,7 @@
               "name": "Swift-Color",
               "url": "https://github.com/ThorFuchs/Swift-Color.git",
               "version": "0.1.1",
-              "path": "/tmp/tmp.MWa6Fd14WB/checkouts/Swift-Color",
+              "path": "/tmp/tmp.FGuFuiz2J6/checkouts/Swift-Color",
               "traits": [
                 "default"
               ],

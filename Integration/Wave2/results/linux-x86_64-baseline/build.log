@@ -1,25 +1,30 @@
 Building for debugging...
 [Computing dependencies]
+[Constructing description]
 [Pre-planning 1 / 333]
 [Planning deferred tasks]
-[69 / 131]
+[24 / 131] Typography
+[77 / 136] Fonts
 [79 / 141] ColorKit
-[90 / 141] Fonts-product
-[92 / 142] Typography
-[96 / 142] ColorKit
-[96 / 142]
-[100 / 146] Paint
-[102 / 151] ColorKit
-[108 / 152] Typography
+[80 / 141] Fonts
+[82 / 141] Fonts
+[92 / 142] Paint
+[96 / 142] Fonts
+[99 / 145] Typography
+[106 / 146] Fonts
 [111 / 153] Paint
-[118 / 153] Paint-product
-[125 / 160] Typography
-[130 / 160] DesignTokens
-[134 / 160] DesignTokens
+[112 / 153] Paint
+[118 / 153] Paint
+[126 / 160] Typography
+[127 / 160] DesignTokens
+[128 / 160] DesignTokens
+[131 / 160] DesignTokens
+[135 / 160] DesignTokens
 [138 / 166] DiagramKit
-[140 / 167] DiagramKit
-[146 / 167] DiagramKit-product
-[151 / 171] Wave2ClientTests-product
+[139 / 166] DiagramKit
+[145 / 167] DiagramKit
+[149 / 167] Paint
+[152 / 171] Wave2ClientTests-product
 [152 / 172] Wave2ClientTests-product
 [160 / 172] DesignTokens
 [161 / 172] Wave2ClientTests-product
@@ -27,4 +32,4 @@ Building for debugging...
 [169 / 176] Wave2ClientTests-test-runner
 [173 / 176] Wave2ClientTests-test-runner
 [177 / 177] Wave2ClientTests-test-runner
-Build complete! (10.31 secs)
+Build complete! (12.21 secs)
