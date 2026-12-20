@@ -33,13 +33,20 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Install python3 (Linux container)
+      # python3 for verify.sh; HarfBuzz and FreeType because the candidate Swift-Typography
+      # declares them as system libraries on Linux (the baseline graph needs neither).
+      - name: Install python3 and system libraries (Linux container)
         if: matrix.os == 'linux'
-        run: apt-get update -q && apt-get install -yq --no-install-recommends python3
+        run: >-
+          apt-get update -q && apt-get install -yq --no-install-recommends
+          python3 pkg-config libharfbuzz-dev libfreetype-dev
       - name: Verify
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           Integration/Wave2/verify.sh
       - name: Record
         if: always()
-        run: cat Integration/Wave2/results/*-"$WAVE2_VARIANT"/resolution.md Integration/Wave2/results/*-"$WAVE2_VARIANT"/summary.txt || true
+        run: |
+          cd Integration/Wave2/results/*-"$WAVE2_VARIANT" || exit 0
+          cat resolution.md summary.txt || true
+          tail -n 40 build.log test.log || true
