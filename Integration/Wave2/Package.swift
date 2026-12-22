@@ -12,8 +12,11 @@ import Foundation
 //                            manifest declares (whatever resolves today).
 //   WAVE2_VARIANT=candidate  (default) the same checkout with root revision pins
 //                            for the Wave 2 candidate tuple. Root pins override
-//                            the ranges that packages declare for each other
-//                            (DiagramKit declares DesignTokens `from: "0.1.0"`).
+//                            the ranges that packages declare for each other.
+//
+// DiagramKit itself has had no package dependencies since issue #10, so the
+// baseline graph now holds DiagramKit alone; the records in results/ are from
+// before that, when it declared DesignTokens `from: "0.1.0"`.
 //
 // `Wave2ClientTests` imports only DiagramKit. `Wave2HandoffTests` (candidate
 // only) shows that a role resolved by DesignTokens reaches DiagramKit as its
