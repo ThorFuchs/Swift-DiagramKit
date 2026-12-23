@@ -24,8 +24,11 @@ swift --version > "$out/toolchain.txt" 2>&1
 rm -f Package.resolved
 spm=(--scratch-path "$scratch" --cache-path "$cache" --disable-dependency-cache)
 swift package "${spm[@]}" resolve > "$out/resolve.log" 2>&1
+# SwiftPM writes no Package.resolved for a graph without remote packages.
+[ -e Package.resolved ] || echo '{ "pins": [], "version": 2 }' > Package.resolved
 cp Package.resolved "$out/Package.resolved"
 swift package "${spm[@]}" show-dependencies --format json > "$out/dependencies.json"
+mkdir -p "$scratch/checkouts"
 ls "$scratch/checkouts" | sort > "$out/checkouts.txt"
 ls "$scratch/artifacts" 2>/dev/null | sort > "$out/artifacts.txt" || true
 python3 -I - "$out" "$scratch" "$variant" <<'PY'

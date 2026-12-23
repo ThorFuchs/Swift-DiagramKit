@@ -9,19 +9,24 @@ engines and re-exports DiagramKit as its `Diagrams` module.
 ## Place in the dependency graph
 
 ```
-Swift-Fonts → Swift-Typography ─┐
-              Swift-Color ──────┴→ Swift-DesignTokens → Swift-DiagramKit → engines → Swift-Diagrams
+Swift-DiagramKit → engines → Swift-Diagrams, Swift-Diagram-Engine
 ```
 
-DiagramKit must stay below the engines: an engine never depends on
-Swift-Diagrams, and DiagramKit never depends on an engine.
+DiagramKit has no package dependencies. It must stay below the engines: an
+engine never depends on the package that collects them, and DiagramKit never
+depends on an engine.
+
+It also takes no token or font provider. The host resolves its design tokens
+and fonts, converts sizes to points once, and passes the result as a
+`DiagramStyle`; DiagramKit carries the family name and the points unchanged.
+A host that uses `DesignTokens` or `Typography` itself declares that package
+itself.
 
 ## Products
 
 - **`DiagramKit`**: `DiagramEngine`, `DiagramEngineDescriptor`,
   `DiagramRequest`, `DiagramArtwork`, `DiagramError`, `DiagramLanguage` and
-  `DiagramRegistry`, moved here unchanged from Swift-Diagrams 0.3. Resolved
-  design tokens reach the engines through it.
+  `DiagramRegistry`, moved here unchanged from Swift-Diagrams 0.3.
   Since 0.3.1, `DiagramRequest.style` (`DiagramStyle`: font, ink, background,
   line and accent color, data palette) lets a document's style sheet reach
   every engine; each engine fills its own defaults from it, and what the
@@ -63,3 +68,19 @@ JavaScriptCore (`swift test`).
 
 0.2.0 removed the `DiagramKitVector` product and the Swift-VectorKit
 dependency of 0.1.0.
+
+## Integration clients
+
+`Integration/` holds isolated packages that use DiagramKit as another package
+would. Nothing depends on them.
+
+- `Integration/Contract` imports only DiagramKit and DiagramKitWeb and fails if
+  the graph holds any other package.
+- `Integration/Styles` resolves font roles with the released Swift-Styles 0.1.x
+  (trait `FontResolution`), Swift-Typography and Swift-Fonts, and hands them on
+  as a `DiagramStyle`.
+- `Integration/Wave2` is the earlier qualification on fixed revisions.
+
+`Integration/verify.sh contract` and `Integration/verify.sh styles` run the
+first two; `Integration/check-api.sh` compares the public API with the last
+release tag.

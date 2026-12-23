@@ -60,3 +60,8 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Records of Integration/verify.sh
+Integration/results/
+Integration/Contract/Package.resolved
+Integration/Styles/Package.resolved

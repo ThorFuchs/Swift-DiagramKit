@@ -1,0 +1,56 @@
+name: Integration
+
+# The isolated clients in Integration/Contract and Integration/Styles (issue #10), and the
+# public API against the last release tag.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  client:
+    name: ${{ matrix.os }} / ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux, macos]
+        check: [contract, styles, api]
+    runs-on: ${{ matrix.os == 'linux' && 'ubuntu-latest' || 'xcode-27' }}
+    container: ${{ matrix.os == 'linux' && 'swift:6.4' || '' }}
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_27.2.app/Contents/Developer' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # python3 for verify.sh; HarfBuzz and FreeType for Swift-Typography, which the styles
+      # client uses and which release 0.3.1, the API baseline, still resolved.
+      - name: Install python3 and system libraries (Linux container)
+        if: matrix.os == 'linux'
+        run: >-
+          apt-get update -q && apt-get install -yq --no-install-recommends
+          python3 pkg-config libharfbuzz-dev libfreetype-dev
+      - name: Compare the public API
+        if: matrix.check == 'api'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          Integration/check-api.sh
+      - name: Verify the client
+        if: matrix.check != 'api'
+        run: Integration/verify.sh "${{ matrix.check }}"
+      - name: Upload the record
+        if: always() && matrix.check != 'api'
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-${{ matrix.os }}-${{ matrix.check }}
+          path: Integration/results

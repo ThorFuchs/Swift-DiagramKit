@@ -3,10 +3,13 @@
 import PackageDescription
 
 // Swift-DiagramKit is the shared infrastructure of the Swift diagram engines.
-// It sits below every engine and above the design foundation:
+// It sits below every engine and has no package dependencies of its own:
 //
-//   Swift-Fonts → Swift-Typography ─┐
-//                 Swift-Color ──────┴→ Swift-DesignTokens → Swift-DiagramKit → engines → Swift-Diagrams
+//   Swift-DiagramKit → engines → Swift-Diagrams, Swift-Diagram-Engine
+//
+// Fonts, colors and design tokens are resolved above it, by the host. What
+// reaches an engine is a `DiagramStyle` of plain values (a family name, points,
+// sRGB colors), so hosts on any token provider can use the same contract.
 //
 // - `DiagramKit`: the engine contract: `DiagramEngine`, `DiagramRequest`,
 //   `DiagramArtwork`, `DiagramError` and `DiagramRegistry`, plus the shared
@@ -16,10 +19,11 @@ import PackageDescription
 //   or WebKit: `WebDOM` (a deterministic browser surface in three layers:
 //   runtime.js, dom.js, canvas.js) and `WebTextMeasurer` (CoreText metrics).
 //
-// It stays lean on purpose: no engine, no catalogue, no assets, and no binary
-// dependency. Swift-VectorKit ships a prebuilt Rust bridge that SwiftPM
-// downloads for every package in the graph, so the engines that draw through
-// VectorKit depend on it directly instead of through DiagramKit.
+// It stays lean on purpose: no engine, no catalogue, no assets, no token
+// provider and no binary dependency. Swift-VectorKit ships a prebuilt Rust
+// bridge that SwiftPM downloads for every package in the graph, so the engines
+// that draw through VectorKit depend on it directly instead of through
+// DiagramKit.
 let package = Package(
     name: "Swift-DiagramKit",
     platforms: [.macOS(.v15), .iOS(.v18), .visionOS(.v2)],
@@ -27,13 +31,8 @@ let package = Package(
         .library(name: "DiagramKit", targets: ["DiagramKit"]),
         .library(name: "DiagramKitWeb", targets: ["DiagramKitWeb"]),
     ],
-    dependencies: [
-        .package(url: "https://github.com/ThorFuchs/Swift-DesignTokens.git", from: "0.1.0"),
-    ],
     targets: [
-        .target(name: "DiagramKit", dependencies: [
-            .product(name: "DesignTokens", package: "Swift-DesignTokens"),
-        ]),
+        .target(name: "DiagramKit"),
         .target(name: "DiagramKitWeb", dependencies: ["DiagramKit"], resources: [
             .copy("Resources/runtime.js"), .copy("Resources/dom.js"), .copy("Resources/canvas.js"),
         ]),
