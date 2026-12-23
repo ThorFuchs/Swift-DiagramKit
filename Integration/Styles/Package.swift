@@ -11,10 +11,10 @@ let package = Package(
     platforms: [.macOS(.v15), .iOS(.v18), .visionOS(.v2)],
     dependencies: [
         .package(name: "Swift-DiagramKit", path: "../.."),
-        .package(url: "https://github.com/ThorFuchs/Swift-Styles.git", .upToNextMinor(from: "0.1.0"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Styles.git", from: "0.1.0",
                  traits: ["FontResolution"]),
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", .upToNextMinor(from: "0.3.1")),
-        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", .upToNextMinor(from: "0.3.1")),
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.3.1"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", from: "0.3.1"),
     ],
     targets: [
         .testTarget(name: "StylesHandoffTests", dependencies: [
