@@ -182,3 +182,42 @@ import Testing
     #expect(empty.style?.isEmpty == true && empty != plain)
     #expect(engine.renders == [plain, styled])
 }
+
+@Test func partsAreReadAndWrittenByName() throws {
+    let color = try #require(DiagramColor(hex: "#17636A"))
+    let style = DiagramStyle(fontSize: 12, parts: [
+        .node: DiagramPartStyle(bold: true, fill: color, lineWidth: 1.5, radius: 4),
+        DiagramPart(rawValue: "lane"): DiagramPartStyle(ink: color),
+    ])
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let json = String(decoding: try encoder.encode(style), as: UTF8.self)
+    #expect(json == ##"{"fontSize":12,"palette":[],"parts":{"lane":{"ink":"#17636A"},"##
+        + ##""node":{"bold":true,"fill":"#17636A","lineWidth":1.5,"radius":4}}}"##)
+    #expect(try JSONDecoder().decode(DiagramStyle.self, from: Data(json.utf8)) == style)
+    #expect(!DiagramStyle(parts: [.note: DiagramPartStyle(ink: color)]).isEmpty)
+    #expect(DiagramPartStyle().isEmpty)
+}
+
+/// Hosts hash the JSON of a style as the identity of its artwork.
+@Test func aStyleWithoutPartsKeepsItsJSON() throws {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let style = DiagramStyle(fontFamily: "Literata", fontSize: 12, ink: DiagramColor(hex: "#222222"),
+        background: DiagramColor(hex: "#FFFFFF"), lineColor: DiagramColor(hex: "#888888"),
+        accent: DiagramColor(hex: "#0B6E75"), palette: [DiagramColor(hex: "#0B6E75")!, DiagramColor(hex: "#D55E00")!])
+    #expect(String(decoding: try encoder.encode(style), as: UTF8.self)
+        == ##"{"accent":"#0B6E75","background":"#FFFFFF","fontFamily":"Literata","fontSize":12,"ink":"#222222","##
+        + ##""lineColor":"#888888","palette":["#0B6E75","#D55E00"]}"##)
+    #expect(String(decoding: try encoder.encode(DiagramStyle()), as: UTF8.self) == #"{"palette":[]}"#)
+}
+
+@Test func partsAreValidated() throws {
+    try DiagramStyle(parts: [.edge: DiagramPartStyle(fontSize: 9, lineWidth: 0, radius: 0)]).validate()
+    for part in [
+        DiagramPartStyle(fontFamily: "A; B"), DiagramPartStyle(fontSize: 0), DiagramPartStyle(lineWidth: -1),
+        DiagramPartStyle(lineWidth: .infinity), DiagramPartStyle(radius: .nan), DiagramPartStyle(radius: 1001),
+    ] {
+        #expect(throws: DiagramError.self) { try DiagramStyle(parts: [.node: part]).validate() }
+    }
+}

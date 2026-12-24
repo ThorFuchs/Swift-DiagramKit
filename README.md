@@ -31,6 +31,8 @@ itself.
   line and accent color, data palette) lets a document's style sheet reach
   every engine; each engine fills its own defaults from it, and what the
   source sets itself wins.
+  `DiagramStyle.parts` styles single parts: nodes, edges, edge labels, groups,
+  notes, the title, axes and the legend.
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in
   JavaScriptCore or WebKit:
   - `WebDOM` installs a small deterministic browser surface in three

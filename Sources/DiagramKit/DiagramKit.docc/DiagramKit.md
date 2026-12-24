@@ -20,6 +20,8 @@ It contains no engine, no catalogue and no assets.
 - ``DiagramRegistry``
 - ``DiagramRequest``
 - ``DiagramStyle``
+- ``DiagramPart``
+- ``DiagramPartStyle``
 - ``DiagramColor``
 - ``DiagramArtwork``
 
