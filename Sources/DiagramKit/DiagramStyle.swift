@@ -87,6 +87,10 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
     /// The colors of data series and categories, in order; empty keeps the
     /// engine's palette.
     public var palette: [DiagramColor]
+    /// What single parts, such as nodes and notes, do differently; a part
+    /// without an entry follows the values above. An engine that can't style
+    /// a part or a field ignores it.
+    public var parts: [DiagramPart: DiagramPartStyle]
 
     public init(fontFamily: String? = nil, fontSize: Double? = nil, ink: DiagramColor? = nil,
                 background: DiagramColor? = nil, lineColor: DiagramColor? = nil, accent: DiagramColor? = nil,
@@ -98,6 +102,16 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         self.lineColor = lineColor
         self.accent = accent
         self.palette = palette
+        self.parts = [:]
+    }
+
+    /// A style that also sets single parts.
+    public init(fontFamily: String? = nil, fontSize: Double? = nil, ink: DiagramColor? = nil,
+                background: DiagramColor? = nil, lineColor: DiagramColor? = nil, accent: DiagramColor? = nil,
+                palette: [DiagramColor] = [], parts: [DiagramPart: DiagramPartStyle]) {
+        self.init(fontFamily: fontFamily, fontSize: fontSize, ink: ink, background: background,
+                  lineColor: lineColor, accent: accent, palette: palette)
+        self.parts = parts
     }
 
     /// Decodes a style in which every key may be absent, as written by hand or
@@ -111,6 +125,25 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         lineColor = try container.decodeIfPresent(DiagramColor.self, forKey: .lineColor)
         accent = try container.decodeIfPresent(DiagramColor.self, forKey: .accent)
         palette = try container.decodeIfPresent([DiagramColor].self, forKey: .palette) ?? []
+        parts = try container.decodeIfPresent([DiagramPart: DiagramPartStyle].self, forKey: .parts) ?? [:]
+    }
+
+    /// Encodes the values that are set. A style without parts reads as in
+    /// earlier versions, so identities made from its JSON stay.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(fontFamily, forKey: .fontFamily)
+        try container.encodeIfPresent(fontSize, forKey: .fontSize)
+        try container.encodeIfPresent(ink, forKey: .ink)
+        try container.encodeIfPresent(background, forKey: .background)
+        try container.encodeIfPresent(lineColor, forKey: .lineColor)
+        try container.encodeIfPresent(accent, forKey: .accent)
+        try container.encode(palette, forKey: .palette)
+        if !parts.isEmpty { try container.encode(parts, forKey: .parts) }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts
     }
 
     /// Whether the style changes nothing.
@@ -119,23 +152,36 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
     /// Checks what engines write into sources and options: a font family of
     /// at most ``maximumFamilyLength`` characters without quotes, backslashes,
     /// control characters or syntax characters (`;{}<>[]=`), a positive
-    /// finite size up to 200 points, and 2 to 16 palette colors.
+    /// finite size up to 200 points, and 2 to 16 palette colors. Parts follow
+    /// the same rules, with lines up to 100 and radii up to 1000 points.
     ///
     /// - Throws: ``DiagramError/invalidOptions(_:)``.
     public func validate() throws {
-        if let family = fontFamily {
+        try Self.validate(family: fontFamily, size: fontSize)
+        if !palette.isEmpty && !Self.paletteSizes.contains(palette.count) {
+            throw DiagramError.invalidOptions("a palette needs 2 to 16 colors, not \(palette.count)")
+        }
+        for (part, style) in parts.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            try Self.validate(family: style.fontFamily, size: style.fontSize)
+            for (name, value, limit) in [("line width", style.lineWidth, 100.0), ("radius", style.radius, 1000)] {
+                if let value, !(value.isFinite && value >= 0 && value <= limit) {
+                    throw DiagramError.invalidOptions("\(name) \(value) of \(part.rawValue)")
+                }
+            }
+        }
+    }
+
+    private static func validate(family: String?, size: Double?) throws {
+        if let family {
             let forbidden = Set("\"'\\`;{}<>[]=")
-            let valid = !family.isEmpty && family.count <= Self.maximumFamilyLength
+            let valid = !family.isEmpty && family.count <= maximumFamilyLength
                 && family.trimmingCharacters(in: .whitespaces) == family
                 && !family.unicodeScalars.contains { $0.properties.generalCategory == .control }
                 && !family.contains { forbidden.contains($0) || $0.isNewline }
             guard valid else { throw DiagramError.invalidOptions("font family \(family.debugDescription)") }
         }
-        if let size = fontSize, !(size.isFinite && size > 0 && size <= 200) {
+        if let size, !(size.isFinite && size > 0 && size <= 200) {
             throw DiagramError.invalidOptions("font size \(size)")
-        }
-        if !palette.isEmpty && !Self.paletteSizes.contains(palette.count) {
-            throw DiagramError.invalidOptions("a palette needs 2 to 16 colors, not \(palette.count)")
         }
     }
 }

@@ -17,6 +17,11 @@ first, then map each field that is set to the engine's own options (a theme,
 default attributes or a config). Fill defaults only: what the source sets
 itself wins. Nil fields keep the engine's own values.
 
+``DiagramStyle/parts`` says what single parts do differently, such as nodes or
+notes. Map each ``DiagramPart`` to the closest part of the language, and let its
+values win over the general ones. Ignore parts and fields the engine has no
+option for.
+
 ## Describe and register it
 
 A ``DiagramEngineDescriptor`` names the language, its fence names and file name
