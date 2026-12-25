@@ -94,6 +94,13 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
     /// Whether lines and areas are exact or drawn as in a notebook. An engine
     /// without a hand-drawn look ignores it.
     public var look: DiagramLook = .normal
+    /// Gradients and patterns of the categories, in the order of ``palette``.
+    /// The color of the same position stays the base: a pattern is drawn in it,
+    /// and an engine without gradients or patterns draws it alone. Categories
+    /// without an entry are plain.
+    public var fills: [DiagramFill] = []
+    /// The shape of data marks: corners, gaps, a light gradient and lines.
+    public var marks = DiagramMarkStyle()
 
     public init(fontFamily: String? = nil, fontSize: Double? = nil, ink: DiagramColor? = nil,
                 background: DiagramColor? = nil, lineColor: DiagramColor? = nil, accent: DiagramColor? = nil,
@@ -130,9 +137,11 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         palette = try container.decodeIfPresent([DiagramColor].self, forKey: .palette) ?? []
         parts = try container.decodeIfPresent([DiagramPart: DiagramPartStyle].self, forKey: .parts) ?? [:]
         look = try container.decodeIfPresent(DiagramLook.self, forKey: .look) ?? .normal
+        fills = try container.decodeIfPresent([DiagramFill].self, forKey: .fills) ?? []
+        marks = try container.decodeIfPresent(DiagramMarkStyle.self, forKey: .marks) ?? DiagramMarkStyle()
     }
 
-    /// Encodes the values that are set. A style without parts and
+    /// Encodes the values that are set. A style without parts, fills and marks and
     /// with the normal look reads as in earlier versions, so identities made from its JSON stay.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -145,10 +154,12 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         try container.encode(palette, forKey: .palette)
         if !parts.isEmpty { try container.encode(parts, forKey: .parts) }
         if look != .normal { try container.encode(look, forKey: .look) }
+        if !fills.isEmpty { try container.encode(fills, forKey: .fills) }
+        if !marks.isEmpty { try container.encode(marks, forKey: .marks) }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts, look
+        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts, look, fills, marks
     }
 
     /// Whether the style changes nothing.
@@ -158,7 +169,9 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
     /// at most ``maximumFamilyLength`` characters without quotes, backslashes,
     /// control characters or syntax characters (`;{}<>[]=`), a positive
     /// finite size up to 200 points, and 2 to 16 palette colors. Parts follow
-    /// the same rules, with lines up to 100 and radii up to 1000 points.
+    /// the same rules, with lines up to 100 and radii up to 1000 points. There
+    /// are at most 16 fills, and none beyond a palette that is set. Gradients have
+    /// 2 to 16 rising stops, patterns a name of letters, digits, dots and hyphens.
     ///
     /// - Throws: ``DiagramError/invalidOptions(_:)``.
     public func validate() throws {
@@ -166,6 +179,12 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         if !palette.isEmpty && !Self.paletteSizes.contains(palette.count) {
             throw DiagramError.invalidOptions("a palette needs 2 to 16 colors, not \(palette.count)")
         }
+        let places = palette.isEmpty ? Self.paletteSizes.upperBound : palette.count
+        guard fills.count <= places else {
+            throw DiagramError.invalidOptions("\(fills.count) fills for \(places) colors")
+        }
+        for fill in fills { try Self.validate(fill) }
+        try marks.validate()
         for (part, style) in parts.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             try Self.validate(family: style.fontFamily, size: style.fontSize)
             for (name, value, limit) in [("line width", style.lineWidth, 100.0), ("radius", style.radius, 1000)] {
@@ -173,6 +192,20 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
                     throw DiagramError.invalidOptions("\(name) \(value) of \(part.rawValue)")
                 }
             }
+            if let fill = style.fillStyle { try Self.validate(fill) }
+            if let dash = style.dash {
+                guard (1...8).contains(dash.count), dash.allSatisfy({ $0.isFinite && (0...1000).contains($0) }), dash.contains(where: { $0 > 0 }) else {
+                    throw DiagramError.invalidOptions("dash \(dash) of \(part.rawValue)")
+                }
+            }
+        }
+    }
+
+    private static func validate(_ fill: DiagramFill) throws {
+        switch fill {
+        case .plain: break
+        case .gradient(let gradient): try gradient.validate()
+        case .pattern(let pattern): try pattern.validate()
         }
     }
 

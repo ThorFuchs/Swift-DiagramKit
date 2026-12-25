@@ -33,6 +33,9 @@ itself.
   source sets itself wins.
   `DiagramStyle.parts` styles single parts: nodes, edges, edge labels, groups,
   notes, the title, axes and the legend.
+  `DiagramStyle.fills` gives categories a gradient or a pattern on top of their
+  palette color, and `DiagramStyle.marks` sets corners, gaps, a light gradient
+  and the width of data lines. An engine that can't draw one keeps the color.
   `DiagramStyle.look` chooses between the normal and the hand-drawn notebook
   look (`DiagramLook`).
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in
