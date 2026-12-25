@@ -96,6 +96,13 @@ test("resolves percentages in the nearest viewport", () => {
   assert.equal(inner(swatch("")), swatch(""));
 });
 
+test("reads path data with line breaks and keeps shapes it can't read", () => {
+  assert.equal(inner('<path d="M0 0&#10;  L50 9&#xA;L20 40" stroke="#000" fill="none"/>').replace(/<path d="[^"]*"/, ""),
+    '<g> fill="none" stroke="#000" stroke-width="1" stroke-dasharray="none" stroke-linecap="round"/></g>');
+  const compact = '<path d="M0 0a20 20 0 0140 0"/>';
+  assert.equal(inner(compact), compact);
+});
+
 test("draws every kind of shape without broken numbers", () => {
   const drawn = inner(['<line x1="0" y1="0" x2="50" y2="9" stroke="#000"/>', '<polyline points="0,0 20,30 40,5" fill="none" stroke="#000"/>',
     '<polygon points="0 0 40 0 20 40" fill="#4e79a7"/>', '<ellipse cx="50" cy="50" rx="30" ry="20" fill="#4e79a7"/>',

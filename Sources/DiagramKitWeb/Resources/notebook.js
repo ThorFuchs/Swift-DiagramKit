@@ -104,6 +104,11 @@
     return right < left ? { width: 0, height: 0 } : { width: right - left, height: bottom - top };
   }
 
+  // Path data and points with line breaks and tabs, also those written as `&#10;`, as spaces.
+  function spaced(data) {
+    return data.replace(/&#(?:x0*[9ad]|0*(?:9|10|13));/gi, ' ').trim();
+  }
+
   // Draws one shape with rough.js, or returns null for one without geometry.
   function draw(generator, tag, a, options) {
     const n = function (name) { return parseFloat(a[name]) || 0; };
@@ -126,9 +131,9 @@
       case 'line':
         return generator.line(n('x1'), n('y1'), n('x2'), n('y2'), options);
       case 'path':
-        return a.d && /\d/.test(a.d) ? generator.path(a.d, options) : null;
+        return /\d/.test(a.d) ? generator.path(spaced(a.d), options) : null;
       default: {
-        const values = (a.points || '').trim().split(/[\s,]+/).map(Number);
+        const values = spaced(a.points || '').trim().split(/[\s,]+/).map(Number);
         const points = [];
         for (let i = 0; i + 1 < values.length; i += 2) { points.push([values[i], values[i + 1]]); }
         if (points.length < 2) { return null; }
@@ -159,7 +164,12 @@
     // A background is paper, not a drawing.
     if (tag === 'rect' && page.width > 0 && parseFloat(a.width) >= page.width * 0.97 &&
         parseFloat(a.height) >= page.height * 0.97) { return null; }
-    const exact = draw(generator, tag, a, { roughness: 0, bowing: 0, disableMultiStroke: true, seed: 1 });
+    let exact = null;
+    try {
+      exact = draw(generator, tag, a, { roughness: 0, bowing: 0, disableMultiStroke: true, seed: 1 });
+    } catch (_) {
+      // Path data that rough.js can't read, such as arc flags without spaces: the shape stays exact.
+    }
     if (!exact) { return null; }
     const box = extent(exact);
     const size = Math.max(box.width, box.height), narrow = Math.min(box.width, box.height);
