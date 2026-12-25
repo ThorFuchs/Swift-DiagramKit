@@ -54,6 +54,11 @@ public struct DiagramPartStyle: Hashable, Sendable, Codable {
     public var lineWidth: Double?
     /// The radius of the corners in points.
     public var radius: Double?
+    /// A gradient or pattern of the area. ``fill`` stays its base color.
+    public var fillStyle: DiagramFill?
+    /// The dashes and gaps of the line in points, by turns; nil draws it solid
+    /// or as the engine does.
+    public var dash: [Double]?
 
     public init(fontFamily: String? = nil, fontSize: Double? = nil, bold: Bool? = nil, italic: Bool? = nil,
                 ink: DiagramColor? = nil, fill: DiagramColor? = nil, lineColor: DiagramColor? = nil,
