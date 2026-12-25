@@ -42,9 +42,12 @@ if client == "contract":
     if len(found) != 1: problems.append(f"packages besides DiagramKit: {sorted(found)}")
     if os.path.exists(f"{out}/Package.resolved"): problems.append("SwiftPM pinned a remote package")
 else:
-    minors = {"swift-styles": "0.3.", "swift-color": "0.2.", "swift-typography": "0.3.", "swift-fonts": "0.3."}
-    for name, minor in minors.items():
-        if not found.get(name, "").startswith(minor): problems.append(f"{name} is {found.get(name)}, not {minor}x")
+    # The first releases that fit together. Newer ones below 1.0 are welcome: the build and the tests judge them.
+    minimums = {"swift-styles": (0, 3), "swift-color": (0, 2), "swift-typography": (0, 3), "swift-fonts": (0, 3)}
+    for name, minimum in minimums.items():
+        parts = found.get(name, "").split(".")
+        if len(parts) != 3 or not all(p.isdigit() for p in parts) or tuple(map(int, parts)) < minimum:
+            problems.append(f"{name} is {found.get(name)}, not a release from {minimum[0]}.{minimum[1]} on")
     if "swift-designtokens" in found: problems.append("a second DesignTokens provider: swift-designtokens")
 for name, version in sorted(found.items()): print(f"{name} {version}")
 if problems: sys.exit("FAIL: " + "; ".join(problems))
