@@ -91,6 +91,9 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
     /// without an entry follows the values above. An engine that can't style
     /// a part or a field ignores it.
     public var parts: [DiagramPart: DiagramPartStyle]
+    /// Whether lines and areas are exact or drawn as in a notebook. An engine
+    /// without a hand-drawn look ignores it.
+    public var look: DiagramLook = .normal
 
     public init(fontFamily: String? = nil, fontSize: Double? = nil, ink: DiagramColor? = nil,
                 background: DiagramColor? = nil, lineColor: DiagramColor? = nil, accent: DiagramColor? = nil,
@@ -126,10 +129,11 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         accent = try container.decodeIfPresent(DiagramColor.self, forKey: .accent)
         palette = try container.decodeIfPresent([DiagramColor].self, forKey: .palette) ?? []
         parts = try container.decodeIfPresent([DiagramPart: DiagramPartStyle].self, forKey: .parts) ?? [:]
+        look = try container.decodeIfPresent(DiagramLook.self, forKey: .look) ?? .normal
     }
 
-    /// Encodes the values that are set. A style without parts reads as in
-    /// earlier versions, so identities made from its JSON stay.
+    /// Encodes the values that are set. A style without parts and
+    /// with the normal look reads as in earlier versions, so identities made from its JSON stay.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(fontFamily, forKey: .fontFamily)
@@ -140,10 +144,11 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         try container.encodeIfPresent(accent, forKey: .accent)
         try container.encode(palette, forKey: .palette)
         if !parts.isEmpty { try container.encode(parts, forKey: .parts) }
+        if look != .normal { try container.encode(look, forKey: .look) }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts
+        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts, look
     }
 
     /// Whether the style changes nothing.
