@@ -42,7 +42,7 @@ if client == "contract":
     if len(found) != 1: problems.append(f"packages besides DiagramKit: {sorted(found)}")
     if os.path.exists(f"{out}/Package.resolved"): problems.append("SwiftPM pinned a remote package")
 else:
-    minors = {"swift-styles": "0.1.", "swift-color": "0.2.", "swift-typography": "0.3.", "swift-fonts": "0.3."}
+    minors = {"swift-styles": "0.3.", "swift-color": "0.2.", "swift-typography": "0.3.", "swift-fonts": "0.3."}
     for name, minor in minors.items():
         if not found.get(name, "").startswith(minor): problems.append(f"{name} is {found.get(name)}, not {minor}x")
     if "swift-designtokens" in found: problems.append("a second DesignTokens provider: swift-designtokens")
