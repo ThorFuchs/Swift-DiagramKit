@@ -22,6 +22,7 @@ It contains no engine, no catalogue and no assets.
 - ``DiagramStyle``
 - ``DiagramPart``
 - ``DiagramPartStyle``
+- ``DiagramLook``
 - ``DiagramColor``
 - ``DiagramArtwork``
 

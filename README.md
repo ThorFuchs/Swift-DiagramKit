@@ -33,6 +33,8 @@ itself.
   source sets itself wins.
   `DiagramStyle.parts` styles single parts: nodes, edges, edge labels, groups,
   notes, the title, axes and the legend.
+  `DiagramStyle.look` chooses between the normal and the hand-drawn notebook
+  look (`DiagramLook`).
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in
   JavaScriptCore or WebKit:
   - `WebDOM` installs a small deterministic browser surface in three
@@ -53,6 +55,15 @@ itself.
   - `WebTextMeasurer` measures text with CoreText for that DOM's
     `__measureText(cssFont, text)` host function; `CSSFont` parses CSS font
     shorthands.
+  - `WebNotebook` draws the notebook look: it takes the finished SVG of any
+    engine and redraws its shapes as if by hand, with the bundled
+    [rough.js](https://roughjs.com) 4.6.6 (MIT, licence in
+    `Resources/rough.js`). It changes no layout and no text, and equal SVG
+    gives equal bytes. Areas stay plain where hatching would harm reading:
+    under light text, with more than nine fill colors, in contours and maps, and
+    where they are small or very light. It ships no font: `WebNotebook.fontFamily` names Noteworthy,
+    which macOS and iOS include, for hosts that name none.
+
 It stays lean on purpose: no engine, no catalogue, no assets and no binary
 dependency. [Swift-VectorKit](https://github.com/ThorFuchs/Swift-VectorKit)
 ships a prebuilt Rust bridge that SwiftPM downloads for every package in the

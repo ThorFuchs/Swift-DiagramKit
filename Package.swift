@@ -17,7 +17,8 @@ import PackageDescription
 //   `Diagrams` module.
 // - `DiagramKitWeb`: helpers for engines that run JavaScript in JavaScriptCore
 //   or WebKit: `WebDOM` (a deterministic browser surface in three layers:
-//   runtime.js, dom.js, canvas.js) and `WebTextMeasurer` (CoreText metrics).
+//   runtime.js, dom.js, canvas.js), `WebTextMeasurer` (CoreText metrics)
+//   and `WebNotebook` (the hand-drawn look, with rough.js).
 //
 // It stays lean on purpose: no engine, no catalogue, no assets, no token
 // provider and no binary dependency. Swift-VectorKit ships a prebuilt Rust
@@ -35,6 +36,7 @@ let package = Package(
         .target(name: "DiagramKit"),
         .target(name: "DiagramKitWeb", dependencies: ["DiagramKit"], resources: [
             .copy("Resources/runtime.js"), .copy("Resources/dom.js"), .copy("Resources/canvas.js"),
+            .copy("Resources/rough.js"), .copy("Resources/notebook.js"),
         ]),
         .testTarget(name: "DiagramKitTests", dependencies: ["DiagramKit"]),
         .testTarget(name: "DiagramKitWebTests", dependencies: ["DiagramKitWeb"]),

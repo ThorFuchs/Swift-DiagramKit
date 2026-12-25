@@ -212,6 +212,20 @@ import Testing
     #expect(String(decoding: try encoder.encode(DiagramStyle()), as: UTF8.self) == #"{"palette":[]}"#)
 }
 
+@Test func theLookIsWrittenOnlyWhenItIsNotNormal() throws {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    var style = DiagramStyle(fontSize: 12)
+    let plain = style
+    style.look = .notebook
+    #expect(style != plain && !style.isEmpty)
+    let json = String(decoding: try encoder.encode(style), as: UTF8.self)
+    #expect(json == #"{"fontSize":12,"look":"notebook","palette":[]}"#)
+    #expect(try JSONDecoder().decode(DiagramStyle.self, from: Data(json.utf8)) == style)
+    style.look = .normal
+    #expect(String(decoding: try encoder.encode(style), as: UTF8.self) == #"{"fontSize":12,"palette":[]}"#)
+}
+
 @Test func partsAreValidated() throws {
     try DiagramStyle(parts: [.edge: DiagramPartStyle(fontSize: 9, lineWidth: 0, radius: 0)]).validate()
     for part in [

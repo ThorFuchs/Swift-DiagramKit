@@ -7,6 +7,7 @@
 ///   (runtime, DOM core, canvas), so browser chart libraries run in a bare
 ///   JavaScriptCore context. Swift-Plot runs Observable Plot on it.
 /// - ``WebTextMeasurer`` and ``CSSFont``: CoreText text metrics for that DOM.
+/// - ``WebNotebook``: the hand-drawn look for engines that produce SVG.
 ///
 /// The host set-up, resource loading and error mapping that Swift-ECharts,
 /// Swift-Vega-Lite, Swift-AntV, Swift-PlantUML and Swift-Mermaid each carry
