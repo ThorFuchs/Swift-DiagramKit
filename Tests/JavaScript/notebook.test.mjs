@@ -18,7 +18,7 @@ const count = (text, pattern) => (text.match(pattern) || []).length;
 
 test("defines only rough and the namespace", () => {
   assert.deepEqual(Object.keys(context).sort(), ["DiagramKitNotebook", "rough"]);
-  assert.equal(context.DiagramKitNotebook.version, 1);
+  assert.equal(context.DiagramKitNotebook.version, 2);
 });
 
 test("equal SVG gives equal drawings, and shapes don't influence each other", () => {
@@ -48,6 +48,40 @@ test("areas stay plain where hatching would harm reading", () => {
   assert.doesNotMatch(inner(outline), plain, "a single area");
   assert.match(inner(box('fill="#fafafa"')), /fill="#fafafa"/, "very light");
   assert.match(inner(box('fill="url(#g)"')), /fill="url\(#g\)"/, "gradient");
+});
+
+test("dark paper is hatched too", () => {
+  const plain = /<path d="[^"]+" fill="#4e79a7"/, hatch = /fill="none" stroke="#4e79a7" stroke-width="1.4"/;
+  const area = box('fill="#4e79a7"'), dark = '<rect width="200" height="100" fill="#101014"/>';
+  const label = (fill, x, y) => `<text x="${x}" y="${y}" fill="${fill}">Words</text>`;
+  assert.match(inner(dark + area + label("#ffffff", 20, 30)), hatch, "a dark background");
+  assert.match(inner(area + label("#ffffff", 20, 90)), hatch, "light text beside the areas");
+  assert.match(inner(`<g transform="translate(100 0)">${area}</g>${label("#ffffff", 20, 30)}`), hatch, "the area is moved away");
+  assert.match(inner(`<g transform="translate(100 0)">${area}</g>${label("#ffffff", 120, 30)}`), plain, "the area is moved below");
+  assert.match(sketch(page(area + label("#ffffff", 20, 30)).replace("<svg", '<svg style="background:#101014"')), hatch, "a dark page");
+  assert.match(inner(area + label("#ffffff", 20, 30), {paper: "dark"}), hatch, "the host says so");
+  assert.match(inner(area + label("#ffffff", 20, 90), {paper: "light"}), plain, "the host says otherwise");
+  assert.match(inner(dark + area + label("#111111", 20, 30)), plain, "dark text needs the area");
+  assert.match(inner(dark + area + "<text>Words</text>"), plain, "text is black by default");
+  assert.match(inner(dark + area + "<text>Words</text>", {plainFills: false}), hatch, "the host has checked the text");
+  assert.match(inner(dark + box('fill="#242428"')), /<path d="[^"]+" fill="#242428"/, "hardly differs from the paper");
+  assert.match(inner(dark + box('fill="#fafafa"')), /fill="none" stroke="#fafafa" stroke-width="1.4"/, "light on dark");
+});
+
+test("areas side by side are all hatched or all plain", () => {
+  const region = (fill) => `<path d="M0 0H40V40H0Z" fill="${fill}"/>`;
+  const map = `<g>${["#f2f6fa", "#8fb3d1", "#20567f"].map(region).join("")}</g>`;
+  assert.equal(count(inner(map), /stroke-width="1.4"/g), 0);
+  assert.equal(count(inner(map + box('fill="#20567f"')), /stroke-width="1.4"/g), 0, "nor the key of the legend");
+  assert.equal(count(inner(map.replace("#f2f6fa", "#b07aa1")), /stroke-width="1.4"/g), 3);
+  assert.equal(count(inner(map.replace("#f2f6fa", "#ffffff")), /stroke-width="1.4"/g), 2, "paper is no color of the map");
+  const node = (section, fill) => `<g class="node section-${section}"><rect class="bkg" width="60" height="40" fill="${fill}"/></g>`;
+  assert.equal(count(inner(node(0, "#e8f4e8") + node(1, "#20567f")), /stroke-width="1.4"/g), 0, "nodes of one kind");
+  assert.equal(count(inner(node(0, "#b07aa1") + node(1, "#20567f")), /stroke-width="1.4"/g), 2);
+  assert.equal(count(inner(node(0, "#e8f4e8") + node(1, "#20567f").replace("node", "node important")), /stroke-width="1.4"/g), 1, "another kind");
+  const bar = (y, fill) => `<rect y="${y}" width="60" height="16" fill="${fill}"/>`;
+  assert.equal(count(inner(bar(0, "#f2c94c") + bar(20, "#20567f") + bar(40, "#b07aa1")), /stroke-width="1.4"/g), 3, "narrow bars");
+  assert.equal(count(inner(bar(0, "#f2c94c")), /stroke-width="1.4"/g), 0, "a light narrow bar alone");
 });
 
 test("keeps text, definitions, comments, backgrounds, dots and invisible shapes", () => {

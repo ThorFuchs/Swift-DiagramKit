@@ -10,12 +10,13 @@ import Typography
 
 private let sourceSansRegular = "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
 private let cascadiaRegular = "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1"
-/// `catalogSource.commit` in Swift-Fonts 0.3.1's catalog-projection.json.
-private let catalogCommit = "2631dc216c8e21182fac8f427bc725b940acaa2a"
 
+/// Swift-Fonts and the resolver of Swift-Typography read the same catalogue. Which one depends on the
+/// release of Swift-Fonts that SwiftPM chose.
 @Test func oneReleasedFontCatalog() throws {
-    #expect(try FontCatalog.bundled().catalogCommit == catalogCommit)
-    #expect(try FaceResolver.bundled().projection.catalogCommit == catalogCommit)
+    let commit = try FontCatalog.bundled().catalogCommit
+    #expect(commit.wholeMatch(of: /[0-9a-f]{40}/) != nil, "\(commit)")
+    #expect(try FaceResolver.bundled().projection.catalogCommit == commit)
 }
 
 @Test func resolvedRolesReachDiagramKitUnchanged() throws {
