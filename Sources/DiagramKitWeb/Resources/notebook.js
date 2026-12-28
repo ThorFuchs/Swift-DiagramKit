@@ -32,6 +32,8 @@
   // Three or more filled outlines with more points than this are contours, regions of a map or
   // densities. They nest or touch, so hatching would run together.
   const MANY_POINTS = 100;
+  // So many texts are compared with the areas to find out about the paper.
+  const MOST_TEXTS = 200;
   const ANGLES = [-41, 41, -80, 10];
 
   function attributes(raw) {
@@ -299,6 +301,9 @@
     return result;
   }
 
+  // The classes without their numbers: `node section-2` and `node section-3` are the same kind.
+  function kindOf(classes) { return (classes || '').replace(/\d+/g, '').trim(); }
+
   // The filled shapes and the texts of a drawing with the paint they inherit, and the lightness of its
   // paper, which is undefined where the drawing has none.
   function survey(svg) {
@@ -351,7 +356,8 @@
           if (isPaper(tag, a, page)) {
             paper(seen(fill, paint));
           } else {
-            found.areas.push({ tag: tag, a: a, fill: fill, color: seen(fill, paint), matrix: matrix, group: parent.group + tag });
+            found.areas.push({ tag: tag, a: a, fill: fill, color: seen(fill, paint), matrix: matrix,
+              group: parent.group + tag, kind: a.class || parent.kind ? tag + '|' + kindOf(a.class) + '|' + (parent.kind || '') : '' });
           }
         }
       }
@@ -359,7 +365,8 @@
         const definition = DEFINITIONS.has(tag);
         if (definition) { definitions += 1; }
         siblings += 1;
-        stack.push({ paint: paint, matrix: matrix, hidden: hidden, definition: definition, group: siblings, at: at, size: size });
+        stack.push({ paint: paint, matrix: matrix, hidden: hidden, definition: definition, group: siblings, kind: kindOf(a.class),
+          at: at, size: size });
       }
     }
     return found;
@@ -390,9 +397,11 @@
   // stands on no area can only be meant for dark paper.
   function paperOf(generator, found) {
     if (found.paper !== undefined) { return found.paper; }
-    const isDark = found.texts.some(function (text) {
-      return lightness(text.color) > LIGHT &&
-        found.areas.every(function (area) { return isOnArea(generator, text, area) === false; });
+    const light = found.texts.filter(function (text) { return lightness(text.color) > LIGHT; });
+    // Some of very many texts are enough, and keep the time in bounds.
+    const step = Math.max(1, Math.ceil(light.length / MOST_TEXTS));
+    const isDark = light.some(function (text, index) {
+      return index % step === 0 && found.areas.every(function (area) { return isOnArea(generator, text, area) === false; });
     });
     return isDark ? DARK_PAPER : 1;
   }
@@ -414,18 +423,25 @@
 
   // The colors of areas side by side of which some are too faint to be hatched, as in a map with few
   // regions. Plain ones among hatched ones would seem to mean something, so all of them stay plain.
+  // Areas are side by side in one group, or as the only ones in groups of the same kind, as the
+  // nodes of a mind map are.
   function mixedColors(found, paper) {
-    const groups = new Map();
+    const groups = new Map(), sizes = new Map();
+    for (const area of found.areas) { sizes.set(area.group, (sizes.get(area.group) || 0) + 1); }
+    const add = function (key, least, area) {
+      if (!groups.has(key)) { groups.set(key, { least: least, colors: new Map() }); }
+      groups.get(key).colors.set(area.fill, contrast(area.color, paper));
+    };
     for (const area of found.areas) {
       if (/^url/.test(area.fill)) { continue; }
-      if (!groups.has(area.group)) { groups.set(area.group, new Map()); }
-      groups.get(area.group).set(area.fill, contrast(area.color, paper));
+      add(area.group, 3, area);
+      if (area.kind && sizes.get(area.group) === 1) { add(area.kind, 2, area); }
     }
     const result = new Set();
-    for (const colors of groups.values()) {
-      const values = Array.from(colors.values()).filter(function (value) { return value > 0.02; });
-      if (values.length >= 3 && values.some(function (v) { return v <= FAINT; }) && values.some(function (v) { return v > FAINT; })) {
-        for (const color of colors.keys()) { result.add(color); }
+    for (const group of groups.values()) {
+      const values = Array.from(group.colors.values()).filter(function (value) { return value > 0.02; });
+      if (values.length >= group.least && values.some(function (v) { return v <= FAINT; }) && values.some(function (v) { return v > FAINT; })) {
+        for (const color of group.colors.keys()) { result.add(color); }
       }
     }
     return result;

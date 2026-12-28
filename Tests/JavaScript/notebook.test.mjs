@@ -75,6 +75,10 @@ test("areas side by side are all hatched or all plain", () => {
   assert.equal(count(inner(map + box('fill="#20567f"')), /stroke-width="1.4"/g), 0, "nor the key of the legend");
   assert.equal(count(inner(map.replace("#f2f6fa", "#b07aa1")), /stroke-width="1.4"/g), 3);
   assert.equal(count(inner(map.replace("#f2f6fa", "#ffffff")), /stroke-width="1.4"/g), 2, "paper is no color of the map");
+  const node = (section, fill) => `<g class="node section-${section}"><rect class="bkg" width="60" height="40" fill="${fill}"/></g>`;
+  assert.equal(count(inner(node(0, "#e8f4e8") + node(1, "#20567f")), /stroke-width="1.4"/g), 0, "nodes of one kind");
+  assert.equal(count(inner(node(0, "#b07aa1") + node(1, "#20567f")), /stroke-width="1.4"/g), 2);
+  assert.equal(count(inner(node(0, "#e8f4e8") + node(1, "#20567f").replace("node", "node important")), /stroke-width="1.4"/g), 1, "another kind");
 });
 
 test("keeps text, definitions, comments, backgrounds, dots and invisible shapes", () => {
