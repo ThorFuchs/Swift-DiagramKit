@@ -18,8 +18,15 @@
   const MARKER = /^marker(-start|-mid|-end)?$/;
   const MARKUP = new RegExp('<!--[\\s\\S]*?-->|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<\\?[\\s\\S]*?\\?>|' +
     '<(\\/?)([A-Za-z][\\w:.-]*)((?:\\s+[\\w:.-]+\\s*=\\s*(?:"[^"]*"|\'[^\']*\'))*)\\s*(\\/?)>', 'g');
-  // Fills lighter than this stay plain: hatching would not show, or would look like dirt.
+  // Text and lines lighter than this can't be read on white paper.
   const LIGHT = 0.86;
+  // The lightness of dark paper of an unknown color, and the one up to which text can't be read on it.
+  const DARK_PAPER = 0.1;
+  const DARK = 0.3;
+  // Fills that are closer to the paper than this stay plain: hatching would not show, or would look
+  // like dirt. Narrow ones need more.
+  const FAINT = 0.14;
+  const FAINT_NARROW = 0.3;
   // With more fill colors than this, color carries values (heat maps, choropleths) and fills stay plain.
   const MOST_HATCHED_COLORS = 9;
   // Three or more filled outlines with more points than this are contours, regions of a map or
@@ -101,7 +108,8 @@
         }
       }
     }
-    return right < left ? { width: 0, height: 0 } : { width: right - left, height: bottom - top };
+    if (right < left) { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
+    return { left: left, top: top, right: right, bottom: bottom, width: right - left, height: bottom - top };
   }
 
   // Path data and points with line breaks and tabs, also those written as `&#10;`, as spaces.
@@ -153,6 +161,12 @@
     return '<path d="' + d + '"' + names.map(function (name) { return ' ' + name + '="' + paint[name] + '"'; }).join('') + '/>';
   }
 
+  // `currentColor` as the color it stands for.
+  function seen(color, paint) { return color === 'currentColor' ? paint.color || color : color; }
+
+  // How far a color is from the paper, from 0 to 1.
+  function contrast(color, paper) { return Math.abs(lightness(color) - paper); }
+
   // The hand-drawn paths for one shape, or null to keep the shape as it is.
   function sketch(generator, tag, a, paint, page) {
     const fill = tag === 'line' ? 'none' : (paint.fill === undefined ? '#000' : paint.fill);
@@ -161,9 +175,7 @@
     const width = paint['stroke-width'] === undefined ? 1 : parseFloat(paint['stroke-width']);
     const stroked = !invisible(stroke) && Number(paint['stroke-opacity']) !== 0 && width !== 0;
     if (!filled && !stroked) { return null; }
-    // A background is paper, not a drawing.
-    if (tag === 'rect' && page.width > 0 && parseFloat(a.width) >= page.width * 0.97 &&
-        parseFloat(a.height) >= page.height * 0.97) { return null; }
+    if (isPaper(tag, a, page)) { return null; }
     let exact = null;
     try {
       exact = draw(generator, tag, a, { roughness: 0, bowing: 0, disableMultiStroke: true, seed: 1 });
@@ -177,9 +189,8 @@
     if (!(size >= 3 && Number.isFinite(size))) { return null; }
 
     // `currentColor` is written as it is, so the drawing still follows the page around it.
-    const seen = function (color) { return color === 'currentColor' ? paint.color || '#000' : color; };
-    const hatched = filled && !page.plainFills && !/^url/.test(fill) && narrow >= 9 &&
-      lightness(seen(fill)) < (narrow < 26 ? 0.7 : LIGHT);
+    const hatched = filled && !page.plainFills && !page.plainColors.has(fill) && !/^url/.test(fill) && narrow >= 9 &&
+      contrast(seen(fill, paint), page.paper) > (narrow < 26 ? FAINT_NARROW : FAINT);
     const strokeWidth = stroked ? (width > 0 ? width : 1) : 1.3;
     const options = {
       seed: hash(tag + JSON.stringify(a)),
@@ -188,7 +199,7 @@
       strokeWidth: strokeWidth,
       preserveVertices: true,
       // Doubled strokes blur hairlines, light lines and drawings dense with colors, such as contours.
-      disableMultiStroke: page.plainFills || (stroked && (strokeWidth < 1 || lightness(seen(stroke)) > 0.8)),
+      disableMultiStroke: page.plainFills || (stroked && (strokeWidth < 1 || contrast(seen(stroke, paint), page.paper) < 0.2)),
     };
     const paths = [];
     const add = function (drawable, partOf) {
@@ -236,37 +247,207 @@
     return markup + ' style="' + style.join(';') + '"/>';
   }
 
-  // Whether fills keep their full color: many fill colors, light text that needs them behind it, or
-  // several outlines of data.
-  function needsPlainFills(svg) {
-    const colors = new Set();
-    let lightText = false, outlines = 0;
-    for (const m of svg.matchAll(/<(path|rect|polygon|circle|ellipse|text|tspan)\b((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)/g)) {
-      const a = attributes(m[2]);
-      const fill = declarations(a.style).fill || a.fill;
-      if (invisible(fill)) { continue; }
-      if (m[1] === 'text' || m[1] === 'tspan') {
-        lightText = lightText || lightness(fill) > LIGHT;
-      } else if (!/^url/.test(fill) && lightness(fill) < LIGHT) {
-        colors.add(fill);
-        const numbers = (a.d || a.points || '').match(/\d+(?:\.\d+)?/g);
-        if (numbers && numbers.length > 2 * MANY_POINTS) { outlines += 1; }
+  // The paint of an element: its own, from `style` before attributes, over that of its parent.
+  function inherited(parent, a, style) {
+    const paint = Object.assign({}, parent);
+    for (const name of PAINT) {
+      const value = (style[name] !== undefined ? style[name] : a[name] || '').replace(/\s*!important$/, '');
+      if (value && value !== 'inherit') { paint[name] = value; }
+    }
+    const color = style.color || a.color;
+    if (color && color !== 'inherit' && color !== 'currentColor') { paint.color = color; }
+    return paint;
+  }
+
+  // The size that a root or nested `svg` gives its content.
+  function viewportOf(a) {
+    const box = (a.viewBox || '').trim().split(/[\s,]+/).map(Number);
+    const size = function (value) { return /%/.test(value) ? 0 : parseFloat(value) || 0; };
+    return { width: box[2] || size(a.width), height: box[3] || size(a.height) };
+  }
+
+  // A background is paper, not a drawing.
+  function isPaper(tag, a, page) {
+    return tag === 'rect' && page.width > 0 && parseFloat(a.width) >= page.width * 0.97 &&
+      parseFloat(a.height) >= page.height * 0.97;
+  }
+
+  function multiplied(m, n) {
+    return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+      m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  }
+
+  // The matrix of a `transform` attribute, after `m`.
+  function transformed(m, transform) {
+    let result = m;
+    for (const part of (transform || '').matchAll(/(\w+)\s*\(([^)]*)\)/g)) {
+      const v = (part[2].match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || []).map(Number);
+      const angle = (v[0] || 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+      switch (part[1]) {
+        case 'matrix': if (v.length === 6) { result = multiplied(result, v); } break;
+        case 'translate': result = multiplied(result, [1, 0, 0, 1, v[0] || 0, v[1] || 0]); break;
+        case 'scale': result = multiplied(result, [v[0], 0, 0, v.length > 1 ? v[1] : v[0], 0, 0]); break;
+        case 'rotate': {
+          const x = v[1] || 0, y = v[2] || 0;
+          result = multiplied(result, [cos, sin, -sin, cos, x - cos * x + sin * y, y - sin * x - cos * y]);
+          break;
+        }
+        case 'skewX': result = multiplied(result, [1, 0, Math.tan(angle), 1, 0, 0]); break;
+        case 'skewY': result = multiplied(result, [1, Math.tan(angle), 0, 1, 0, 0]); break;
       }
     }
-    return lightText || outlines >= 3 || colors.size > MOST_HATCHED_COLORS;
+    return result;
+  }
+
+  // The filled shapes and the texts of a drawing with the paint they inherit, and the lightness of its
+  // paper, which is undefined where the drawing has none.
+  function survey(svg) {
+    const found = { areas: [], texts: [], paper: undefined };
+    const page = { width: 0, height: 0 };
+    const stack = [];
+    let definitions = 0, siblings = 0;
+    const paper = function (color) {
+      const c = invisible(color) || /^url/.test(color) ? undefined : channels(color) || (/^(white|black)$/i.test(color) ? [0, 0, 0, 1] : undefined);
+      if (c && c[3] > 0.5) { found.paper = lightness(color); }
+    };
+    for (const m of svg.matchAll(MARKUP)) {
+      const tag = m[2];
+      if (!tag) { continue; }
+      if (m[1]) {
+        const top = stack.pop();
+        if (top && top.definition) { definitions -= 1; }
+        continue;
+      }
+      const a = attributes(m[3]);
+      const style = declarations(a.style);
+      const parent = stack.length ? stack[stack.length - 1] : { paint: {}, matrix: [1, 0, 0, 1, 0, 0], group: 0 };
+      const paint = inherited(parent.paint, a, style);
+      let matrix = transformed(parent.matrix, a.transform);
+      const hidden = parent.hidden || (style.display || a.display) === 'none' || (style.visibility || a.visibility) === 'hidden';
+      if (tag === 'svg') {
+        if (!stack.length) {
+          Object.assign(page, viewportOf(a));
+          paper(style['background-color'] || (/#[0-9a-f]+|rgba?\([^)]*\)|\b(?:white|black)\b/i.exec(style.background || '') || [])[0]);
+        } else {
+          matrix = multiplied(matrix, [1, 0, 0, 1, parseFloat(a.x) || 0, parseFloat(a.y) || 0]);
+        }
+      }
+      const isText = tag === 'text' || tag === 'tspan';
+      const size = parseFloat(style['font-size'] || a['font-size']) || parent.size || 12;
+      // A tspan without a place of its own stands in its text.
+      const at = !isText ? parent.at : ['x', 'y'].map(function (axis, i) {
+        const place = parseFloat(a[axis]);
+        return (Number.isFinite(place) ? place : (parent.at || [0, 0])[i]) + (parseFloat(a['d' + axis]) || 0);
+      });
+      const fill = paint.fill === undefined ? '#000' : paint.fill;
+      if (!definitions && !hidden && !invisible(fill) && Number(paint['fill-opacity']) !== 0) {
+        if (isText) {
+          // The words stand right after the tag.
+          if (/^\s*[^<\s]/.test(svg.slice(m.index + m[0].length, m.index + m[0].length + 200))) {
+            found.texts.push({ color: seen(fill, paint), size: size, x: matrix[0] * at[0] + matrix[2] * at[1] + matrix[4],
+              y: matrix[1] * at[0] + matrix[3] * at[1] + matrix[5] });
+          }
+        } else if (SHAPES.has(tag) && tag !== 'line' && tag !== 'polyline') {
+          if (isPaper(tag, a, page)) {
+            paper(seen(fill, paint));
+          } else {
+            found.areas.push({ tag: tag, a: a, fill: fill, color: seen(fill, paint), matrix: matrix, group: parent.group + tag });
+          }
+        }
+      }
+      if (!m[4]) {
+        const definition = DEFINITIONS.has(tag);
+        if (definition) { definitions += 1; }
+        siblings += 1;
+        stack.push({ paint: paint, matrix: matrix, hidden: hidden, definition: definition, group: siblings, at: at, size: size });
+      }
+    }
+    return found;
+  }
+
+  // Whether a text stands on or right beside an area. Undefined where an area can't be read.
+  function isOnArea(generator, text, area) {
+    if (area.box === undefined) {
+      area.box = null;
+      try {
+        const shape = draw(generator, area.tag, area.a, { roughness: 0, bowing: 0, disableMultiStroke: true, seed: 1 });
+        if (shape) {
+          const m = area.matrix, corners = extent(shape);
+          const xs = [], ys = [];
+          for (const x of [corners.left, corners.right]) {
+            for (const y of [corners.top, corners.bottom]) { xs.push(m[0] * x + m[2] * y + m[4]); ys.push(m[1] * x + m[3] * y + m[5]); }
+          }
+          area.box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        }
+      } catch (_) { area.box = 'unread'; }
+    }
+    if (area.box === 'unread') { return undefined; }
+    return area.box !== null && text.x >= area.box[0] - text.size && text.x <= area.box[2] + text.size &&
+      text.y >= area.box[1] - text.size && text.y <= area.box[3] + text.size;
+  }
+
+  // The lightness of the paper: that of the drawing's background. Without one, light text that
+  // stands on no area can only be meant for dark paper.
+  function paperOf(generator, found) {
+    if (found.paper !== undefined) { return found.paper; }
+    const isDark = found.texts.some(function (text) {
+      return lightness(text.color) > LIGHT &&
+        found.areas.every(function (area) { return isOnArea(generator, text, area) === false; });
+    });
+    return isDark ? DARK_PAPER : 1;
+  }
+
+  // Whether fills keep their full color: many fill colors, text that needs them behind it, because
+  // it is as light or as dark as the paper, or several outlines of data.
+  function needsPlainFills(found, paper, isTextChecked) {
+    if (!isTextChecked && found.texts.some(function (text) { return paper < 0.5 ? lightness(text.color) < DARK : lightness(text.color) > LIGHT; })) { return true; }
+    const colors = new Set();
+    let outlines = 0;
+    for (const area of found.areas) {
+      if (/^url/.test(area.fill) || contrast(area.color, paper) <= FAINT) { continue; }
+      colors.add(area.fill);
+      const numbers = (area.a.d || area.a.points || '').match(/\d+(?:\.\d+)?/g);
+      if (numbers && numbers.length > 2 * MANY_POINTS) { outlines += 1; }
+    }
+    return outlines >= 3 || colors.size > MOST_HATCHED_COLORS;
+  }
+
+  // The colors of areas side by side of which some are too faint to be hatched, as in a map with few
+  // regions. Plain ones among hatched ones would seem to mean something, so all of them stay plain.
+  function mixedColors(found, paper) {
+    const groups = new Map();
+    for (const area of found.areas) {
+      if (/^url/.test(area.fill)) { continue; }
+      if (!groups.has(area.group)) { groups.set(area.group, new Map()); }
+      groups.get(area.group).set(area.fill, contrast(area.color, paper));
+    }
+    const result = new Set();
+    for (const colors of groups.values()) {
+      const values = Array.from(colors.values()).filter(function (value) { return value > 0.02; });
+      if (values.length >= 3 && values.some(function (v) { return v <= FAINT; }) && values.some(function (v) { return v > FAINT; })) {
+        for (const color of colors.keys()) { result.add(color); }
+      }
+    }
+    return result;
   }
 
   // Redraws the shapes of `svg`. Text, images, definitions and everything else stay as they are.
   // options.important writes paint as `style` with `!important`, for an SVG with a stylesheet; the
-  // shapes must then carry their computed paint. options.plainFills keeps every fill plain.
+  // shapes must then carry their computed paint. options.plainFills keeps every fill plain;
+  // false says that no text needs the fills, for a host whose text has its color from a stylesheet.
+  // options.paper is 'light' or 'dark' for a host that knows the paper; otherwise the drawing tells.
   function sketchSVG(svg, options) {
     const settings = options || {};
     const generator = global.rough.generator();
     const angles = new Map();
+    const found = survey(svg);
+    const paper = settings.paper === 'dark' ? DARK_PAPER : settings.paper === 'light' ? 1 : paperOf(generator, found);
     const page = {
       width: 0, height: 0,
       important: settings.important === true,
-      plainFills: settings.plainFills === true || needsPlainFills(svg),
+      plainFills: settings.plainFills === true || needsPlainFills(found, paper, settings.plainFills === false),
+      plainColors: mixedColors(found, paper),
+      paper: paper,
       colorIndex: function (color) {
         if (!angles.has(color)) { angles.set(color, angles.size); }
         return angles.get(color);
@@ -284,18 +465,10 @@
       const a = attributes(raw);
       const style = declarations(a.style);
       const parent = stack.length ? stack[stack.length - 1] : { paint: {}, viewport: page };
-      const paint = Object.assign({}, parent.paint);
+      const paint = inherited(parent.paint, a, style);
       let viewport = parent.viewport;
-      for (const name of PAINT) {
-        const value = (style[name] !== undefined ? style[name] : a[name] || '').replace(/\s*!important$/, '');
-        if (value && value !== 'inherit') { paint[name] = value; }
-      }
-      const color = style.color || a.color;
-      if (color && color !== 'inherit' && color !== 'currentColor') { paint.color = color; }
       if (tag === 'svg') {
-        const box = (a.viewBox || '').trim().split(/[\s,]+/).map(Number);
-        const size = function (value) { return /%/.test(value) ? 0 : parseFloat(value) || 0; };
-        viewport = { width: box[2] || size(a.width), height: box[3] || size(a.height) };
+        viewport = viewportOf(a);
         if (!stack.length) { Object.assign(page, viewport); }
       }
       let result = whole;
@@ -331,5 +504,5 @@
     });
   }
 
-  global.DiagramKitNotebook = Object.freeze({ version: 1, sketch: sketchSVG });
+  global.DiagramKitNotebook = Object.freeze({ version: 2, sketch: sketchSVG });
 })(globalThis);

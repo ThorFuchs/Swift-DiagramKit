@@ -22,15 +22,16 @@ import JavaScriptCore
 /// Text, images, gradients, clip paths and everything else that isn't a shape
 /// stay as they are. The strokes depend on the shapes alone, so equal SVG
 /// gives equal bytes. Areas stay plain instead of hatched where hatching would
-/// harm reading: with light text on them, with more than nine fill colors, as
-/// in heat maps, in contours and maps, and where they are small or very light.
+/// harm reading: under text as light or as dark as the paper, with more than nine
+/// fill colors, as in heat maps, in contours and maps, and where they are small
+/// or hardly differ from the paper. Areas side by side are all hatched or all plain.
 ///
 /// An engine that draws in a web page loads ``scriptNames`` there and calls
 /// `DiagramKitNotebook.sketch(svg, options)` itself.
 public final class WebNotebook: @unchecked Sendable {
     /// The version of the drawing. It increases when the same SVG gives other
     /// strokes, so engines include it in the identity of notebook artwork.
-    public static let version = 1
+    public static let version = 2
 
     /// The scripts, in the order a page loads them: `rough.js` defines `rough`
     /// and `notebook.js` defines `DiagramKitNotebook`.

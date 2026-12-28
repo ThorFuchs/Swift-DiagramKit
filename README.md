@@ -63,8 +63,9 @@ itself.
     [rough.js](https://roughjs.com) 4.6.6 (MIT, licence in
     `Resources/rough.js`). It changes no layout and no text, and equal SVG
     gives equal bytes. Areas stay plain where hatching would harm reading:
-    under light text, with more than nine fill colors, in contours and maps, and
-    where they are small or very light. It ships no font: `WebNotebook.fontFamily` names Noteworthy,
+    under text as light or as dark as the paper, with more than nine fill colors,
+    in contours and maps, and where they are small or hardly differ from the paper.
+    Areas side by side are all hatched or all plain. It ships no font: `WebNotebook.fontFamily` names Noteworthy,
     which macOS and iOS include, for hosts that name none.
 
 It stays lean on purpose: no engine, no catalogue, no assets and no binary
