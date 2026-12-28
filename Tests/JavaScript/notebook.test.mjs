@@ -79,6 +79,9 @@ test("areas side by side are all hatched or all plain", () => {
   assert.equal(count(inner(node(0, "#e8f4e8") + node(1, "#20567f")), /stroke-width="1.4"/g), 0, "nodes of one kind");
   assert.equal(count(inner(node(0, "#b07aa1") + node(1, "#20567f")), /stroke-width="1.4"/g), 2);
   assert.equal(count(inner(node(0, "#e8f4e8") + node(1, "#20567f").replace("node", "node important")), /stroke-width="1.4"/g), 1, "another kind");
+  const bar = (y, fill) => `<rect y="${y}" width="60" height="16" fill="${fill}"/>`;
+  assert.equal(count(inner(bar(0, "#f2c94c") + bar(20, "#20567f") + bar(40, "#b07aa1")), /stroke-width="1.4"/g), 3, "narrow bars");
+  assert.equal(count(inner(bar(0, "#f2c94c")), /stroke-width="1.4"/g), 0, "a light narrow bar alone");
 });
 
 test("keeps text, definitions, comments, backgrounds, dots and invisible shapes", () => {

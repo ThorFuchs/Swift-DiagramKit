@@ -192,7 +192,7 @@
 
     // `currentColor` is written as it is, so the drawing still follows the page around it.
     const hatched = filled && !page.plainFills && !page.plainColors.has(fill) && !/^url/.test(fill) && narrow >= 9 &&
-      contrast(seen(fill, paint), page.paper) > (narrow < 26 ? FAINT_NARROW : FAINT);
+      contrast(seen(fill, paint), page.paper) > (narrow < 26 && !page.hatchedColors.has(fill) ? FAINT_NARROW : FAINT);
     const strokeWidth = stroked ? (width > 0 ? width : 1) : 1.3;
     const options = {
       seed: hash(tag + JSON.stringify(a)),
@@ -424,7 +424,8 @@
   // The colors of areas side by side of which some are too faint to be hatched, as in a map with few
   // regions. Plain ones among hatched ones would seem to mean something, so all of them stay plain.
   // Areas are side by side in one group, or as the only ones in groups of the same kind, as the
-  // nodes of a mind map are.
+  // nodes of a mind map are. Where none is too faint, light ones are hatched in narrow areas as well,
+  // if the others are.
   function mixedColors(found, paper) {
     const groups = new Map(), sizes = new Map();
     for (const area of found.areas) { sizes.set(area.group, (sizes.get(area.group) || 0) + 1); }
@@ -437,12 +438,13 @@
       add(area.group, 3, area);
       if (area.kind && sizes.get(area.group) === 1) { add(area.kind, 2, area); }
     }
-    const result = new Set();
+    const result = { plain: new Set(), hatched: new Set() };
     for (const group of groups.values()) {
       const values = Array.from(group.colors.values()).filter(function (value) { return value > 0.02; });
-      if (values.length >= group.least && values.some(function (v) { return v <= FAINT; }) && values.some(function (v) { return v > FAINT; })) {
-        for (const color of group.colors.keys()) { result.add(color); }
-      }
+      const isFaint = values.some(function (v) { return v <= FAINT; });
+      const colors = !isFaint ? (values.some(function (v) { return v > FAINT_NARROW; }) ? result.hatched : undefined)
+        : values.length >= group.least && values.some(function (v) { return v > FAINT; }) ? result.plain : undefined;
+      if (colors) { for (const color of group.colors.keys()) { colors.add(color); } }
     }
     return result;
   }
@@ -458,11 +460,13 @@
     const angles = new Map();
     const found = survey(svg);
     const paper = settings.paper === 'dark' ? DARK_PAPER : settings.paper === 'light' ? 1 : paperOf(generator, found);
+    const mixed = mixedColors(found, paper);
     const page = {
       width: 0, height: 0,
       important: settings.important === true,
       plainFills: settings.plainFills === true || needsPlainFills(found, paper, settings.plainFills === false),
-      plainColors: mixedColors(found, paper),
+      plainColors: mixed.plain,
+      hatchedColors: mixed.hatched,
       paper: paper,
       colorIndex: function (color) {
         if (!angles.has(color)) { angles.set(color, angles.size); }
