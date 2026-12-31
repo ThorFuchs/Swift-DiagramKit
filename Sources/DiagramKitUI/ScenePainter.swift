@@ -40,6 +40,11 @@ public struct ScenePainter {
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: Int(width), height: Int(height), bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        // A size with fractions ends inside the last pixels, which would stay half transparent.
+        if let background = scene.background {
+            context.setFillColor(background.cgColor)
+            context.fill([CGRect(x: 0, y: 0, width: width, height: height)])
+        }
         context.translateBy(x: 0, y: height)
         context.scaleBy(x: scale, y: -scale)
         draw(in: context, selection: selection, highlight: highlight)

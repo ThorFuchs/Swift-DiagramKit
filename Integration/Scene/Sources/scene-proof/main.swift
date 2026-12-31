@@ -95,6 +95,10 @@ for (family, weight) in [("Inter", 500), ("Source Sans 3", 400)] {
         try SVGExporter(style: style).svg(graph).write(to: folder.appendingPathComponent(name + ".before.svg"), atomically: true, encoding: .utf8)
         #if canImport(CoreText)
         var worst = 0.0
+        // One font can't draw these, so the view and the PDF take different ones. It needs a common list of fallbacks.
+        let missing = Set(scene.nodes.flatMap { node in
+            if case .text(let text) = node { text.string.unicodeScalars.filter { !$0.properties.isWhitespace && face.glyphID(for: $0) == nil }.map(String.init) } else { [] }
+        }).sorted()
         for case .text(let text) in scene.nodes {
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: text.string, attributes: [.init(kCTFontAttributeName as String): fonts.font(scene.resources.fonts[text.font]!, size: text.size)]))
             worst = max(worst, abs(CTLineGetTypographicBounds(line, nil, nil, nil) - text.width))
@@ -106,7 +110,7 @@ for (family, weight) in [("Inter", 500), ("Source Sans 3", 400)] {
         try save(printed, to: folder.appendingPathComponent(name + ".pdf.png"))
         let share = difference(view, printed), isGood = worst < 0.25 && share < 0.002
         if !isGood { failures += 1 }
-        print("\(isGood ? "ok  " : "FAIL") \(family) \(name): text off by at most \(String(format: "%.3f", worst)) pt, \(String(format: "%.3f", share * 100)) % of the pixels differ")
+        print("\(isGood ? "ok  " : "FAIL") \(family) \(name): text off by at most \(String(format: "%.3f", worst)) pt, \(String(format: "%.3f", share * 100)) % of the pixels differ" + (missing.isEmpty ? "" : ", not in the font: \(missing.joined())"))
         #else
         print("\(family) \(name): \(svg.utf8.count) bytes")
         #endif

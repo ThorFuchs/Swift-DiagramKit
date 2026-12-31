@@ -32,6 +32,9 @@ private func pixel(_ image: CGImage, _ x: Double, _ y: Double, scale: Double = 2
 @Test func theSceneIsPaintedTheRightWayUp() throws {
     let image = try #require(ScenePainter(scene()).image())
     #expect(image.width == 240 && image.height == 200)
+    var broken = scene()
+    broken.size = .init(width: 119.6, height: 99.6)
+    #expect(pixel(try #require(ScenePainter(broken).image()), 119.5, 99.5) == [255, 255, 255, 255])
     #expect(pixel(image, 30, 50) == [255, 0, 0, 255] && pixel(image, 30, 90) == [255, 255, 255, 255] && pixel(image, 60, 50) == [255, 255, 255, 255])
 }
 
@@ -163,7 +166,10 @@ private final class HostingView<Content: View>: NSHostingView<Content> {
 
 @MainActor @Test func theMenuCopiesTheElement() throws {
     let before = NSPasteboard.general.string(forType: .string)
-    defer { if let before { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(before, forType: .string) } }
+    defer {
+        NSPasteboard.general.clearContents()
+        if let before { NSPasteboard.general.setString(before, forType: .string) }
+    }
     let menu = try #require(try Stage(DiagramSceneView(scene()).copyTitle("Take")).menu(90, 50))
     let index = try #require(menu.items.firstIndex { $0.title == "Take" })
     menu.performActionForItem(at: index)
