@@ -38,6 +38,22 @@ itself.
   and the width of data lines. An engine that can't draw one keeps the color.
   `DiagramStyle.look` chooses between the normal and the hand-drawn notebook
   look (`DiagramLook`).
+  `DiagramScene` is the drawing that the native engines share: shapes, texts,
+  images and groups with the terms of SVG, and beside them a list of
+  `DiagramElement`s with a stable ID, a role, a label, a text for the pointer
+  and data. `scene.svg()` writes it as SVG on every platform, with a
+  `data-element` on each part. PDF and PNG come from that SVG.
+  `SceneHitTester` finds the element at a point. `DiagramStyle.highlight` says
+  how a selected element looks. An engine that makes a scene puts it in
+  `DiagramArtwork.scene`.
+- **`DiagramKitUI`**: `DiagramSceneView`, the SwiftUI view of a scene, for Apple
+  platforms: text at the pointer, a selection binding, `onElementTap`,
+  a context menu for each element that copies its name and value and takes
+  entries of the app (`elementMenu`), arrow keys, and an
+  accessibility element for each part. `SceneFonts` takes a loader for fonts
+  that aren't installed; Swift-Typography's `coreTextFont(size:)` is one.
+  `SceneFont.fallbacks` names the fonts for characters that a font lacks, in
+  the same order for the view and the SVG.
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in
   JavaScriptCore or WebKit:
   - `WebDOM` installs a small deterministic browser surface in three
@@ -96,6 +112,10 @@ would. Nothing depends on them.
 - `Integration/Styles` resolves font roles with the released Swift-Styles 0.1.x
   (trait `FontResolution`), Swift-Typography and Swift-Fonts, and hands them on
   as a `DiagramStyle`.
+- `Integration/Scene` lays out graphs of Swift-Graph-Graphics with fonts of
+  Swift-Fonts and writes the SVG, on Linux too. On the Mac it compares the view
+  with the PDF that Swift-VectorKit makes from the SVG:
+  `swift run scene-proof <examples of Swift-Graph-Graphics> <output folder>`.
 - `Integration/Wave2` is the earlier qualification on fixed revisions.
 
 `Integration/verify.sh contract` and `Integration/verify.sh styles` run the
