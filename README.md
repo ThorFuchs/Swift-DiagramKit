@@ -110,6 +110,10 @@ would. Nothing depends on them.
 - `Integration/Styles` resolves font roles with the released Swift-Styles 0.1.x
   (trait `FontResolution`), Swift-Typography and Swift-Fonts, and hands them on
   as a `DiagramStyle`.
+- `Integration/Scene` lays out graphs of Swift-Graph-Graphics with fonts of
+  Swift-Fonts and writes the SVG, on Linux too. On the Mac it compares the view
+  with the PDF that Swift-VectorKit makes from the SVG:
+  `swift run scene-proof <examples of Swift-Graph-Graphics> <output folder>`.
 - `Integration/Wave2` is the earlier qualification on fixed revisions.
 
 `Integration/verify.sh contract` and `Integration/verify.sh styles` run the
