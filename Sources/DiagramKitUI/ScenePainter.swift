@@ -200,16 +200,26 @@ public struct ScenePainter {
         }
     }
 
-    private func draw(_ text: SceneText, in context: CGContext) {
-        let font = fonts.font(scene.resources.fonts[text.font] ?? .init(), size: text.size)
-        var attributes: [CFString: Any] = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: text.color.cgColor]
+    /// The width that a text gets here, to compare with the one that the layout measured.
+    public func width(of text: SceneText) -> Double { CTLineGetTypographicBounds(line(text), nil, nil, nil) }
+
+    /// - Parameter isOutline: The color comes from the context, not from the text.
+    private func line(_ text: SceneText, isOutline: Bool = false) -> CTLine {
+        let named = scene.resources.fonts[text.font] ?? .init()
+        var attributes: [CFString: Any] = [kCTFontAttributeName: fonts.font(named, size: text.size)]
+        attributes[isOutline ? kCTForegroundColorFromContextAttributeName : kCTForegroundColorAttributeName] = isOutline ? true : text.color.cgColor
         if text.tracking != 0 { attributes[kCTKernAttributeName] = text.tracking }
         if let language = text.language { attributes[kCTLanguageAttributeName] = language }
         if text.isRightToLeft { attributes[kCTWritingDirectionAttributeName] = [NSNumber(value: Int(CTWritingDirection.rightToLeft.rawValue) | kCTWritingDirectionEmbedding)] }
-        func line(_ attributes: [CFString: Any]) -> CTLine {
-            CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, text.string as CFString, attributes as CFDictionary))
-        }
-        let letters = line(attributes), width = CTLineGetTypographicBounds(letters, nil, nil, nil)
+        let string = CFAttributedStringCreateMutable(nil, 0)!
+        CFAttributedStringReplaceString(string, CFRange(location: 0, length: 0), text.string as CFString)
+        CFAttributedStringSetAttributes(string, CFRange(location: 0, length: CFAttributedStringGetLength(string)), attributes as CFDictionary, true)
+        for part in fonts.replacements(in: text.string, named, size: text.size) { CFAttributedStringSetAttribute(string, part.range, kCTFontAttributeName, part.font) }
+        return CTLineCreateWithAttributedString(string)
+    }
+
+    private func draw(_ text: SceneText, in context: CGContext) {
+        let letters = line(text), width = CTLineGetTypographicBounds(letters, nil, nil, nil)
         let start = switch text.anchor {
         case .left: 0.0
         case .center: -width / 2
@@ -224,11 +234,7 @@ public struct ScenePainter {
             set(halo, in: context)
             context.setTextDrawingMode(.stroke)
             context.textPosition = CGPoint(x: start, y: 0)
-            // The line would set the color and mode of its own attributes otherwise.
-            var outline = attributes
-            outline[kCTForegroundColorAttributeName] = nil
-            outline[kCTForegroundColorFromContextAttributeName] = true
-            CTLineDraw(line(outline), context)
+            CTLineDraw(line(text, isOutline: true), context)
             context.setTextDrawingMode(.fill)
         }
         context.textPosition = CGPoint(x: start, y: 0)

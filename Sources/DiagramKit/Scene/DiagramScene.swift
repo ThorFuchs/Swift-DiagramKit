@@ -199,12 +199,16 @@ public struct SceneFont: Hashable, Sendable, Codable {
     public var axes: [String: Double] = [:]
     /// The digest of the font file that the layout measured with, where it is known.
     public var sha256: String?
+    /// Families for the characters that this font lacks, such as Japanese in Inter. The first one that has a
+    /// character draws it. The layout has to measure with the same ones.
+    public var fallbacks: [String]?
 
-    public init(family: String? = nil, weight: Int = 400, isItalic: Bool = false, sha256: String? = nil) {
+    public init(family: String? = nil, weight: Int = 400, isItalic: Bool = false, sha256: String? = nil, fallbacks: [String]? = nil) {
         self.family = family
         self.weight = weight
         self.isItalic = isItalic
         self.sha256 = sha256
+        self.fallbacks = fallbacks
     }
 }
 

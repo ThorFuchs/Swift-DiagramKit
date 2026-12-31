@@ -80,6 +80,26 @@ private func pixel(_ image: CGImage, _ x: Double, _ y: Double, scale: Double = 2
     #expect(turned.minY >= 100 && turned.minX >= 99 && turned.height > turned.width)
 }
 
+@Test func aFallbackDrawsWhatTheFontLacks() throws {
+    final class Asked: @unchecked Sendable { var families: [String] = [] }
+    let asked = Asked()
+    let fonts = SceneFonts { font, size in asked.families.append(font.family ?? ""); return nil }
+    func image(_ string: String, _ font: SceneFont, _ fonts: SceneFonts) throws -> Data {
+        let text = SceneText(string, at: .init(x: 10, y: 60), font: "f", size: 40, width: 80, color: red)
+        let scene = DiagramScene(size: .init(width: 200, height: 80), nodes: [.text(text)], resources: .init(fonts: ["f": font]))
+        return try #require(ScenePainter(scene, fonts: fonts).image(scale: 1)?.dataProvider?.data) as Data
+    }
+    // Courier has no Hebrew. The list names two fonts that have it and draw it differently.
+    let one = try image("שלום", .init(family: "Courier", fallbacks: ["Times New Roman", "Arial Hebrew"]), fonts)
+    let other = try image("שלום", .init(family: "Courier", fallbacks: ["Arial Hebrew", "Times New Roman"]), .system)
+    #expect(try one == image("שלום", .init(family: "Times New Roman"), .system))
+    #expect(try other == image("שלום", .init(family: "Arial Hebrew"), .system) && one != other)
+    #expect(asked.families == ["Courier", "Times New Roman"])
+    asked.families = []
+    _ = try image("Label", .init(family: "Helvetica", fallbacks: ["Times New Roman"]), fonts)
+    #expect(asked.families == ["Helvetica"])
+}
+
 @Test func theLoaderDecidesAboutTheFontAndIsAskedOnce() {
     final class Count: @unchecked Sendable { var value = 0 }
     let count = Count()

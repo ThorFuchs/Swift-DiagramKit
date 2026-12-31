@@ -22,9 +22,11 @@ try FileManager.default.createDirectory(at: output, withIntermediateDirectories:
 let resolver = try FaceResolver.bundled()
 var failures = 0
 
-struct Measure {
-    let request: FaceRequest
-    func width(_ text: String) -> Double { (try? resolver.measure(text, script: .automatic, with: request).width) ?? 0 }
+@MainActor struct Measure {
+    let fonts: FontStack
+    func width(_ text: String) -> Double {
+        do { return try fonts.width(of: text, size: 12) } catch { failures += 1; print("FAIL can't measure \(text): \(error)"); return 0 }
+    }
     func width(lines: String) -> Double { lines.split(separator: "\n").map { width(String($0)) }.max() ?? 0 }
 
     /// The input of a layout with boxes that fit the text in this font.
@@ -42,7 +44,7 @@ struct Measure {
     }
 }
 
-func graph(_ name: String, _ measure: Measure) throws -> GraphScene {
+@MainActor func graph(_ name: String, _ measure: Measure) throws -> GraphScene {
     let data = try Data(contentsOf: examples.appendingPathComponent(name + ".json"))
     func place<Layout: GraphLayoutProvider>(_ layout: Layout) throws -> GraphScene where Layout.Input: Decodable {
         let fitted = try JSONSerialization.data(withJSONObject: measure.fitted(JSONSerialization.jsonObject(with: data)))
@@ -73,36 +75,35 @@ let names = ["tree", "tournament-bracket", "structured-data", "cause-effect", "c
 
 for (family, weight) in [("Inter", 500), ("Source Sans 3", 400)] {
     guard let query = resolver.query(familyNamed: family) else { print("no font \(family)"); exit(1) }
-    let measure = Measure(request: try FaceRequest(query, weight: weight, size: 12)), face = try resolver.outlineFace(measure.request)
+    let stack = try resolver.fontStack(FaceRequest(query, weight: weight, size: 12)), measure = Measure(fonts: stack)
     let folder = output.appendingPathComponent(family.replacingOccurrences(of: " ", with: "-"))
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    try face.fontData.write(to: folder.appendingPathComponent("font.ttf"))
     #if canImport(CoreText)
     let fonts = SceneFonts { font, size in
-        guard let name = font.family, let query = resolver.query(familyNamed: name), let request = try? FaceRequest(query, weight: font.weight, size: size) else { return nil }
-        return try? resolver.outlineFace(request).coreTextFont(size: size)
+        guard let name = font.family, let query = resolver.query(familyNamed: name) else { return nil }
+        return try? resolver.nearestFace(query, weight: font.weight).coreTextFont(size: size)
     }
-    let renderer = VectorRenderer(fonts: try .init(fonts: [face.fontData], sansSerif: 0))
     #endif
     for name in names {
         var style = GraphStyle.light
         style.background = .init(hex: 0xFFFFFF)
         style.font = .init(name: family, size: 12)
         let graph = try graph(name, measure)
-        let scene = DiagramScene(graph, style: style, font: .init(family: family, weight: weight), title: name, measure: { measure.width($0) })
+        var scene = DiagramScene(graph, style: style, font: .init(family: family, weight: weight), title: name, measure: { measure.width($0) })
+        // Only the fallbacks that these labels need, so that the SVG doesn't name the others.
+        let faces = stack.faces(for: scene.nodes.compactMap { if case .text(let text) = $0 { text.string } else { nil } })
+        let used = faces.dropFirst().compactMap(\.familyName)
+        for (index, face) in faces.enumerated() { try face.fontData.write(to: folder.appendingPathComponent("\(name)-\(index).otf")) }
+        if !used.isEmpty { for key in scene.resources.fonts.keys { scene.resources.fonts[key]?.fallbacks = used } }
         let svg = scene.svg()
         try svg.write(to: folder.appendingPathComponent(name + ".svg"), atomically: true, encoding: .utf8)
         try SVGExporter(style: style).svg(graph).write(to: folder.appendingPathComponent(name + ".before.svg"), atomically: true, encoding: .utf8)
         #if canImport(CoreText)
         var worst = 0.0
-        // One font can't draw these, so the view and the PDF take different ones. It needs a common list of fallbacks.
-        let missing = Set(scene.nodes.flatMap { node in
-            if case .text(let text) = node { text.string.unicodeScalars.filter { !$0.properties.isWhitespace && face.glyphID(for: $0) == nil }.map(String.init) } else { [] }
-        }).sorted()
         for case .text(let text) in scene.nodes {
-            let line = CTLineCreateWithAttributedString(NSAttributedString(string: text.string, attributes: [.init(kCTFontAttributeName as String): fonts.font(scene.resources.fonts[text.font]!, size: text.size)]))
-            worst = max(worst, abs(CTLineGetTypographicBounds(line, nil, nil, nil) - text.width))
+            worst = max(worst, abs(ScenePainter(scene, fonts: fonts).width(of: text) - text.width))
         }
+        let renderer = VectorRenderer(fonts: try .init(fonts: faces.map(\.fontData), sansSerif: 0))
         let pdf = try renderer.pdf(from: svg)
         try pdf.data.write(to: folder.appendingPathComponent(name + ".pdf"))
         guard let view = ScenePainter(scene, fonts: fonts).image(), let printed = bitmap(pdf.data, width: view.width, height: view.height) else { failures += 1; print("FAIL \(name): no image"); continue }
@@ -110,7 +111,7 @@ for (family, weight) in [("Inter", 500), ("Source Sans 3", 400)] {
         try save(printed, to: folder.appendingPathComponent(name + ".pdf.png"))
         let share = difference(view, printed), isGood = worst < 0.25 && share < 0.002
         if !isGood { failures += 1 }
-        print("\(isGood ? "ok  " : "FAIL") \(family) \(name): text off by at most \(String(format: "%.3f", worst)) pt, \(String(format: "%.3f", share * 100)) % of the pixels differ" + (missing.isEmpty ? "" : ", not in the font: \(missing.joined())"))
+        print("\(isGood ? "ok  " : "FAIL") \(family) \(name): text off by at most \(String(format: "%.3f", worst)) pt, \(String(format: "%.3f", share * 100)) % of the pixels differ")
         #else
         print("\(family) \(name): \(svg.utf8.count) bytes")
         #endif

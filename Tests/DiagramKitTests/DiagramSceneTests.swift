@@ -58,6 +58,15 @@ private func tags(_ svg: String) throws -> [(name: String, attributes: [String: 
     #expect(Set(ids).count == ids.count)
 }
 
+@Test func theSVGNamesTheFallbacksInTheirOrder() throws {
+    let font = SceneFont(family: "Inter", fallbacks: ["Source Han Sans", "Libertinus Sans"])
+    let scene = DiagramScene(size: .init(width: 10, height: 10), nodes: [.text(.init("多", at: .init(x: 0, y: 9), font: "f", size: 9, width: 9, color: .init(red: 0, green: 0, blue: 0)))],
+                             resources: .init(fonts: ["f": font]))
+    #expect(scene.svg().contains("font-family=\"'Inter', 'Source Han Sans', 'Libertinus Sans', system-ui, sans-serif\""))
+    // A scene that was saved before there were fallbacks still opens.
+    #expect(try JSONDecoder().decode(SceneFont.self, from: Data(#"{"family":"Inter","weight":400,"isItalic":false,"axes":{}}"#.utf8)) == .init(family: "Inter"))
+}
+
 @Test func textNamesItsFontAndKeepsItsMeasure() throws {
     let svg = scene().svg()
     let text = try #require(try tags(svg).first { $0.name == "text" })

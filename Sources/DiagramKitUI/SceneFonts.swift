@@ -12,13 +12,12 @@ import Synchronization
 ///
 /// ```swift
 /// let fonts = SceneFonts { font, size in
-///     guard let name = font.family, let family = resolver.query(familyNamed: name),
-///           let request = try? FaceRequest(family, weight: font.weight, slope: font.isItalic ? .italic : .upright, size: size)
-///     else { return nil }
-///     return try? resolver.outlineFace(request).coreTextFont(size: size)
+///     guard let name = font.family, let family = resolver.query(familyNamed: name) else { return nil }
+///     return try? resolver.nearestFace(family, weight: font.weight, slope: font.isItalic ? .italic : .upright).coreTextFont(size: size)
 /// }
 /// ```
 ///
+/// The loader is asked for each family of ``SceneFont/fallbacks`` too, when a text needs it.
 /// A font that the loader doesn't have comes from the system.
 public final class SceneFonts: Sendable {
     public typealias Loader = @Sendable (SceneFont, _ size: Double) -> CTFont?
@@ -42,6 +41,44 @@ public final class SceneFonts: Sendable {
             cache[key] = box
         }
         return box.font
+    }
+
+    /// The fonts for the parts of a text that the font itself lacks. What no fallback has stays with the system.
+    func replacements(in string: String, _ font: SceneFont, size: Double) -> [(range: CFRange, font: CTFont)] {
+        guard let families = font.fallbacks, !families.isEmpty else { return [] }
+        let base = self.font(font, size: size)
+        var found: [(range: CFRange, font: CTFont)] = [], start = 0
+        for character in string {
+            let length = character.utf16.count
+            defer { start += length }
+            if Self.has(character, base) { continue }
+            for family in families {
+                var fallback = font
+                fallback.family = family
+                fallback.axes = [:]
+                fallback.sha256 = nil
+                fallback.fallbacks = nil
+                let candidate = self.font(fallback, size: size)
+                guard Self.has(character, candidate) else { continue }
+                // One run for neighbors, so that Arabic letters join.
+                if let last = found.last, last.font === candidate, last.range.location + last.range.length == start {
+                    found[found.count - 1].range.length += length
+                } else {
+                    found.append((CFRange(location: start, length: length), candidate))
+                }
+                break
+            }
+        }
+        return found
+    }
+
+    private static func has(_ character: Character, _ font: CTFont) -> Bool {
+        character.unicodeScalars.allSatisfy { scalar in
+            if scalar.properties.isWhitespace || scalar.properties.isDefaultIgnorableCodePoint { return true }
+            let units = Array(String(scalar).utf16)
+            var glyphs = [CGGlyph](repeating: 0, count: units.count)
+            return CTFontGetGlyphsForCharacters(font, units, &glyphs, units.count) && glyphs[0] != 0
+        }
     }
 
     private static func installed(_ font: SceneFont, size: Double) -> CTFont {

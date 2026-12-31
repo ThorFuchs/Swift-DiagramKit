@@ -52,6 +52,8 @@ itself.
   entries of the app (`elementMenu`), arrow keys, and an
   accessibility element for each part. `SceneFonts` takes a loader for fonts
   that aren't installed; Swift-Typography's `coreTextFont(size:)` is one.
+  `SceneFont.fallbacks` names the fonts for characters that a font lacks, in
+  the same order for the view and the SVG.
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in
   JavaScriptCore or WebKit:
   - `WebDOM` installs a small deterministic browser surface in three

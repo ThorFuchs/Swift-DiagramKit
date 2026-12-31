@@ -138,7 +138,7 @@ private struct SceneSVGWriter {
         var out = "<text x=\"\(number(text.position.x))\" y=\"\(number(text.position.y))\""
         if anchor != "start" { out += " text-anchor=\"\(anchor)\"" }
         // Quotes in a name can't be written in every parser.
-        let family = font.family.map { "'\($0.filter { !"'\"\\".contains($0) })', " } ?? ""
+        let family = ([font.family].compactMap { $0 } + (font.fallbacks ?? [])).map { "'\($0.filter { !"'\"\\".contains($0) })', " }.joined()
         out += " font-family=\"\(escape(family))system-ui, sans-serif\" font-size=\"\(number(text.size))\""
         if font.weight != 400 { out += " font-weight=\"\(font.weight)\"" }
         if font.isItalic { out += " font-style=\"italic\"" }
