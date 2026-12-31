@@ -61,7 +61,10 @@ public final class SceneFonts: Sendable {
         if let family = font.family {
             attributes[kCTFontFamilyNameAttribute] = family
             attributes[kCTFontOpticalSizeAttribute] = "none"
-            return CTFontCreateWithFontDescriptor(CTFontDescriptorCreateWithAttributes(attributes as CFDictionary), size, nil)
+            let found = CTFontCreateWithFontDescriptor(CTFontDescriptorCreateWithAttributes(attributes as CFDictionary), size, nil)
+            if (CTFontCopyFamilyName(found) as String).lowercased() == family.lowercased() { return found }
+            // The full or PostScript name of one font works too.
+            return CTFontCreateWithName(family as CFString, size, nil)
         }
         let system = CTFontCreateUIFontForLanguage(.system, size, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
         let descriptor = CTFontDescriptorCreateCopyWithAttributes(CTFontCopyFontDescriptor(system), attributes as CFDictionary)

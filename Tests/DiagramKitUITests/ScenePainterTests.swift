@@ -42,6 +42,16 @@ private func pixel(_ image: CGImage, _ x: Double, _ y: Double, scale: Double = 2
     #expect(faded[0] == 255 && abs(Int(faded[1]) - 128) <= 2 && faded[1] == faded[2])
 }
 
+@Test func aSelectedLineTakesItsArrowheadAlong() throws {
+    let edge = DiagramElementID("edge", "1"), ink = DiagramColor(red: 0, green: 0, blue: 0)
+    let scene = DiagramScene(size: .init(width: 60, height: 20), nodes: [
+        .shape(.init(.path([.move(.init(x: 5, y: 10)), .line(.init(x: 40, y: 10))]), stroke: .init(ink, width: 2), element: edge)),
+        .shape(.init(.path([.move(.init(x: 55, y: 10)), .line(.init(x: 40, y: 3)), .line(.init(x: 40, y: 17)), .close]), fill: .color(ink), element: edge)),
+    ], elements: [.init(edge, role: "edge", label: "")])
+    let image = try #require(ScenePainter(scene).image(selection: edge, highlight: .init(color: blue, width: 2)))
+    #expect(pixel(image, 20, 10) == [0, 0, 255, 255] && pixel(image, 20, 11.5) == [0, 0, 255, 255] && pixel(image, 44, 10) == [0, 0, 255, 255])
+}
+
 @Test func patternsStartAtTheOrigin() throws {
     var scene = DiagramScene(size: .init(width: 40, height: 20), nodes: [.shape(.init(.rect(.init(x: 13, y: 0, width: 27, height: 20)), fill: .pattern("stripes")))])
     scene.resources.tiles["stripes"] = .init(size: .init(width: 10, height: 10), shapes: [

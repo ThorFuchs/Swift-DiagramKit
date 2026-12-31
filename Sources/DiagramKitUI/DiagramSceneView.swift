@@ -264,7 +264,7 @@ private struct SceneAccessibility: View {
                     .frame(width: max(frame.width * scale, 1), height: max(frame.height * scale, 1))
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: element.label))
-                    .accessibilityValue(Text(verbatim: element.value ?? ""))
+                    .accessibilityValue(Text(verbatim: [element.value, element.details].compactMap(\.self).joined(separator: ". ")))
                     .accessibilityHint(Text(verbatim: element.hint ?? ""))
                     .accessibilityAddTraits(element.id == selection ? .isSelected : [])
                     .accessibilitySortPriority(Double(scene.elements.count - index))

@@ -46,6 +46,9 @@ public struct DiagramElement: Hashable, Sendable, Codable, Identifiable {
     public var value: String?
     /// What appears next to the pointer, from the definition of the diagram. Without it, ``label`` and ``value`` do.
     public var hint: String?
+    /// What assistive technologies add, such as the connections of a node, which others see in the drawing.
+    /// It is neither shown nor copied.
+    public var details: String?
     /// The data behind it, for the app and for `data-` attributes in an SVG.
     public var data: [String: String]
     /// Such as the group of a node.
@@ -55,7 +58,7 @@ public struct DiagramElement: Hashable, Sendable, Codable, Identifiable {
     public var hitArea: HitArea
     public var isSelectable: Bool
 
-    public init(_ id: DiagramElementID, role: String, label: String, value: String? = nil, hint: String? = nil,
+    public init(_ id: DiagramElementID, role: String, label: String, value: String? = nil, hint: String? = nil, details: String? = nil,
                 data: [String: String] = [:], parent: DiagramElementID? = nil, related: [DiagramElementID] = [],
                 hitArea: HitArea = .drawn, isSelectable: Bool = true) {
         self.id = id
@@ -63,6 +66,7 @@ public struct DiagramElement: Hashable, Sendable, Codable, Identifiable {
         self.label = label
         self.value = value
         self.hint = hint
+        self.details = details
         self.data = data
         self.parent = parent
         self.related = related

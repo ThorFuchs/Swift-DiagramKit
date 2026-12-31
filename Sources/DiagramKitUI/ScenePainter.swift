@@ -26,8 +26,11 @@ public struct ScenePainter {
         guard let selection, let element = scene[selection] else { return draw(scene.nodes, mark: nil, in: context) }
         // What belongs to the selection keeps its color: both ends of a connection, and the parts of a group.
         var clear = Set([selection] + element.related)
-        for child in scene.elements where child.parent == selection { clear.insert(child.id) }
-        draw(scene.nodes, mark: .init(element: selection, clear: clear, highlight: highlight), in: context)
+        var parents = [selection]
+        while let parent = parents.popLast() {
+            for child in scene.elements where child.parent == parent && clear.insert(child.id).inserted { parents.append(child.id) }
+        }
+        draw(scene.nodes, mark: .init(element: selection, isLine: isLine(selection), clear: clear, highlight: highlight), in: context)
     }
 
     /// The scene as an sRGB bitmap with `scale` pixels per point, for previews and tests.
@@ -43,8 +46,24 @@ public struct ScenePainter {
         return context.makeImage()
     }
 
+    /// Whether an element is a line, such as a connection with its arrowhead: its lowest shape has no fill.
+    private func isLine(_ element: DiagramElementID) -> Bool {
+        func first(_ nodes: [SceneNode]) -> SceneShape? {
+            for node in nodes {
+                switch node {
+                case .shape(let shape) where shape.element == element: return shape
+                case .group(let group): if let shape = first(group.nodes) { return shape }
+                default: break
+                }
+            }
+            return nil
+        }
+        return first(scene.nodes).map { $0.fill == nil } ?? false
+    }
+
     private struct Mark {
         var element: DiagramElementID
+        var isLine: Bool
         var clear: Set<DiagramElementID>
         var highlight: DiagramHighlight
     }
@@ -69,9 +88,9 @@ public struct ScenePainter {
                 context.setAlpha(min(max(mark.highlight.othersOpacity, 0), 1))
                 context.beginTransparencyLayer(auxiliaryInfo: nil)
             }
-            let highlight = mark.flatMap { $0.element == node.element ? $0.highlight : nil }
+            let selected = mark.flatMap { $0.element == node.element ? $0 : nil }
             switch node {
-            case .shape(let shape): draw(shape, highlight: highlight, in: context)
+            case .shape(let shape): draw(selected.map { marked(shape, $0) } ?? shape, in: context)
             case .text(let text): draw(text, in: context)
             case .image(let image): draw(image, in: context)
             case .group: break
@@ -81,18 +100,28 @@ public struct ScenePainter {
         }
     }
 
-    private func draw(_ shape: SceneShape, highlight: DiagramHighlight?, in context: CGContext) {
+    /// A line and its arrowheads change their color. An area keeps it and gets a border; what lies on it, such as a symbol, stays.
+    private func marked(_ shape: SceneShape, _ mark: Mark) -> SceneShape {
+        let color = mark.highlight.color ?? .init(red: 0x0A, green: 0x84, blue: 0xFF), width = mark.highlight.width
+        var shape = shape
+        if mark.isLine {
+            if shape.fill != nil { shape.fill = .color(color) }
+            shape.stroke?.color = color
+            if shape.fill == nil { shape.stroke?.width += width }
+        } else if shape.fill != nil {
+            shape.stroke = shape.stroke ?? .init(color, width: 0)
+            shape.stroke?.color = color
+            shape.stroke?.width = max(shape.stroke?.width ?? 0, width)
+        }
+        return shape
+    }
+
+    private func draw(_ shape: SceneShape, in context: CGContext) {
         let path = shape.outline.cgPath
         if let fill = shape.fill {
-            // The highlight of a shape without a border, such as an arrowhead, is its color.
             draw(fill, in: path, evenOdd: shape.isEvenOdd, context: context)
         }
-        guard var stroke = shape.stroke ?? highlight.map({ _ in SceneStroke(.init(red: 0, green: 0, blue: 0), width: 0) }) else { return }
-        if let highlight {
-            stroke.color = highlight.color ?? .init(red: 0x0A, green: 0x84, blue: 0xFF)
-            stroke.width = shape.fill == nil ? stroke.width + highlight.width : max(stroke.width, highlight.width)
-        }
-        guard stroke.width > 0 else { return }
+        guard let stroke = shape.stroke, stroke.width > 0 else { return }
         context.addPath(path)
         set(stroke, in: context)
         context.strokePath()
