@@ -10,7 +10,7 @@ let package = Package(
     dependencies: [
         .package(name: "Swift-DiagramKit", path: "../.."),
         .package(url: "https://github.com/ThorFuchs/Swift-Graph-Graphics.git", revision: "8973697e8701ef0110b3b899e07dbbed8113668a", traits: ["DiagramScene"]),
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "899d5706e8a00537cfb0dbff116a3286b1c22dfc"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "d1d83984ffc5fefc87932700b6f1b7b32ddb1509"),
         .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", from: "0.4.0"),
         .package(url: "https://github.com/ThorFuchs/Swift-VectorKit.git", from: "0.4.0"),
     ],
