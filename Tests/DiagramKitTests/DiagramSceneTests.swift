@@ -152,6 +152,7 @@ private func tags(_ svg: String) throws -> [(name: String, attributes: [String: 
 @Test func thePointerTextComesFromTheDefinition() {
     let scene = scene()
     #expect(scene[a]?.pointerText == "A\n1" && scene[b]?.pointerText == "The second")
+    #expect(scene[a]?.copyText == "A: 1" && scene[b]?.copyText == "B" && DiagramElement(a, role: "node", label: "").copyText == nil)
     #expect(DiagramElement(a, role: "node", label: "A", hint: "").pointerText == nil)
 }
 

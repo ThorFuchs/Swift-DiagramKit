@@ -117,12 +117,12 @@ private func pixel(_ image: CGImage, _ x: Double, _ y: Double, scale: Double = 2
         settle()
     }
 
-    /// The titles of the context menu at a point.
-    func menu(_ x: Double, _ y: Double) throws -> [String] {
+    /// The context menu at a point.
+    func menu(_ x: Double, _ y: Double) throws -> NSMenu? {
         let press = try event(.rightMouseDown, x, y)
-        guard let target = host.hitTest(.init(x: x, y: host.isFlipped ? y : 100 - y)), let menu = target.menu(for: press) else { return [] }
+        guard let target = host.hitTest(.init(x: x, y: host.isFlipped ? y : 100 - y)), let menu = target.menu(for: press) else { return nil }
         menu.delegate?.menuNeedsUpdate?(menu)
-        return menu.items.map(\.title)
+        return menu
     }
 }
 
@@ -140,9 +140,20 @@ private func pixel(_ image: CGImage, _ x: Double, _ y: Double, scale: Double = 2
 
 @MainActor @Test func everyElementHasItsOwnMenu() throws {
     let stage = Stage(DiagramSceneView(scene()).elementMenu { Button("About \($0.label)") {} })
-    #expect(try stage.menu(30, 50) == ["About A"])
-    #expect(try stage.menu(90, 50) == ["About B"])
-    #expect(try stage.menu(60, 10) == [])
+    func titles(_ x: Double, _ y: Double) throws -> [String] { try stage.menu(x, y)?.items.filter { !$0.isSeparatorItem }.map(\.title) ?? [] }
+    #expect(try titles(30, 50) == ["About A", "Copy"])
+    #expect(try titles(90, 50) == ["About B", "Copy"])
+    #expect(try titles(60, 10) == [])
+}
+
+@MainActor @Test func theMenuCopiesTheElement() throws {
+    let before = NSPasteboard.general.string(forType: .string)
+    defer { if let before { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(before, forType: .string) } }
+    let menu = try #require(try Stage(DiagramSceneView(scene()).copyTitle("Take")).menu(90, 50))
+    let index = try #require(menu.items.firstIndex { $0.title == "Take" })
+    menu.performActionForItem(at: index)
+    #expect(NSPasteboard.general.string(forType: .string) == "B")
+    #expect(try Stage(DiagramSceneView(scene()).copyTitle(nil)).menu(90, 50)?.items.isEmpty ?? true)
 }
 #endif
 #endif

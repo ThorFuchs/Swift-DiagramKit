@@ -2,6 +2,11 @@
 #if canImport(SwiftUI) && canImport(CoreText)
 import DiagramKit
 import SwiftUI
+#if canImport(AppKit)
+import AppKit
+#elseif canImport(UIKit)
+import UIKit
+#endif
 
 /// A diagram with selection, texts at the pointer and a menu for each element.
 ///
@@ -15,6 +20,8 @@ import SwiftUI
 /// - The text at the pointer is ``DiagramKit/DiagramElement/pointerText``.
 /// - With a selection binding, a tap selects the element or, on empty ground, nothing. The left and right arrow keys
 ///   go through the elements in reading order, Return works like a tap and Escape clears the selection.
+/// - The menu of each element can copy its name and value, ``DiagramKit/DiagramElement/copyText``, because the texts are drawn
+///   and can't be marked. On the Mac, the Copy command copies the selected element. See ``copyTitle(_:)``.
 /// - Assistive technologies get one element for each ``DiagramKit/DiagramElement``.
 public struct DiagramSceneView<Menu: View>: View {
     private let scene: DiagramScene
@@ -23,18 +30,20 @@ public struct DiagramSceneView<Menu: View>: View {
     private let selection: Binding<DiagramElementID?>?
     private var onTap: ((DiagramElement) -> Void)?
     private let menu: ((DiagramElement) -> Menu)?
+    private var copy: LocalizedStringKey?
     @State private var pointer: Pointer?
 
     private struct Pointer: Equatable { var element: DiagramElementID, position: CGPoint }
 
     private init(scene: DiagramScene, fonts: SceneFonts, highlight: DiagramHighlight, selection: Binding<DiagramElementID?>?,
-                 onTap: ((DiagramElement) -> Void)?, menu: ((DiagramElement) -> Menu)?) {
+                 onTap: ((DiagramElement) -> Void)?, menu: ((DiagramElement) -> Menu)?, copy: LocalizedStringKey? = "Copy") {
         self.scene = scene
         self.fonts = fonts
         self.highlight = highlight
         self.selection = selection
         self.onTap = onTap
         self.menu = menu
+        self.copy = copy
     }
 
     /// Calls `action` for a tap or click on an element, and for Return on the selected one.
@@ -44,9 +53,17 @@ public struct DiagramSceneView<Menu: View>: View {
         return view
     }
 
-    /// A context menu for each element. An element for which `content` is empty has none.
+    /// The title of the menu entry that copies an element, or nil for no such entry. It is looked up in the
+    /// strings of the app; without a translation it is "Copy".
+    public func copyTitle(_ title: LocalizedStringKey?) -> DiagramSceneView {
+        var view = self
+        view.copy = title
+        return view
+    }
+
+    /// Entries of the app in the context menu of each element, above the one that copies.
     public func elementMenu<Content: View>(@ViewBuilder _ content: @escaping (DiagramElement) -> Content) -> DiagramSceneView<Content> {
-        .init(scene: scene, fonts: fonts, highlight: highlight, selection: selection, onTap: onTap, menu: content)
+        .init(scene: scene, fonts: fonts, highlight: highlight, selection: selection, onTap: onTap, menu: content, copy: copy)
     }
 
     public var body: some View {
@@ -60,7 +77,7 @@ public struct DiagramSceneView<Menu: View>: View {
                         ScenePainter(scene, fonts: fonts).draw(in: cg, selection: selection?.wrappedValue, highlight: highlight)
                     }
                 }
-                if let menu { SceneMenus(scene: scene, hits: hits, scale: scale, menu: menu) }
+                if menu != nil || copy != nil { SceneMenus(scene: scene, hits: hits, scale: scale, menu: menu, copy: copy) }
             }
             .contentShape(Rectangle())
             .gesture(SpatialTapGesture().onEnded { tap(hits.element(at: $0.location, scale: scale)) }, isEnabled: selection != nil || onTap != nil)
@@ -81,7 +98,17 @@ public struct DiagramSceneView<Menu: View>: View {
         .aspectRatio(CGSize(width: max(scene.size.width, 1), height: max(scene.size.height, 1)), contentMode: .fit)
         .frame(maxWidth: scene.size.width, maxHeight: scene.size.height)
         .modifier(SceneKeys(isEnabled: selection != nil, move: move, activate: activate, clear: clear))
+        #if os(macOS)
+        .onCopyCommand(perform: copyCommand)
+        #endif
     }
+
+    #if os(macOS)
+    private var copyCommand: (() -> [NSItemProvider])? {
+        guard copy != nil, let text = selection?.wrappedValue.flatMap({ scene[$0]?.copyText }) else { return nil }
+        return { [NSItemProvider(object: text as NSString)] }
+    }
+    #endif
 
     private func tap(_ id: DiagramElementID?) {
         guard let element = id.flatMap({ scene[$0] }) else {
@@ -139,7 +166,8 @@ private struct SceneMenus<Menu: View>: View {
     let scene: DiagramScene
     let hits: SceneHitTester
     let scale: Double
-    let menu: (DiagramElement) -> Menu
+    let menu: ((DiagramElement) -> Menu)?
+    let copy: LocalizedStringKey?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -147,10 +175,29 @@ private struct SceneMenus<Menu: View>: View {
                 if let element = scene[id] {
                     Color.clear
                         .contentShape(ElementArea(hits: hits, element: id, scale: scale))
-                        .contextMenu { menu(element) }
+                        .contextMenu {
+                            if let menu {
+                                menu(element)
+                                Divider()
+                            }
+                            if let copy, let text = element.copyText {
+                                Button(copy, systemImage: "doc.on.doc") { Self.copy(text) }
+                            }
+                        }
                 }
             }
         }
+    }
+}
+
+extension SceneMenus {
+    static func copy(_ text: String) {
+        #if canImport(AppKit)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #elseif canImport(UIKit)
+        UIPasteboard.general.string = text
+        #endif
     }
 }
 

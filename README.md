@@ -48,7 +48,8 @@ itself.
   `DiagramArtwork.scene`.
 - **`DiagramKitUI`**: `DiagramSceneView`, the SwiftUI view of a scene, for Apple
   platforms: text at the pointer, a selection binding, `onElementTap`,
-  `elementMenu` with a context menu for each element, arrow keys, and an
+  a context menu for each element that copies its name and value and takes
+  entries of the app (`elementMenu`), arrow keys, and an
   accessibility element for each part. `SceneFonts` takes a loader for fonts
   that aren't installed; Swift-Typography's `coreTextFont(size:)` is one.
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in

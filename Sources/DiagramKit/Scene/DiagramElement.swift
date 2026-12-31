@@ -70,6 +70,12 @@ public struct DiagramElement: Hashable, Sendable, Codable, Identifiable {
         self.isSelectable = isSelectable
     }
 
+    /// What a view copies: the label and the value, or nil if both are empty.
+    public var copyText: String? {
+        let words = [label, value ?? ""].filter { !$0.isEmpty }
+        return words.isEmpty ? nil : words.joined(separator: ": ")
+    }
+
     /// The text next to the pointer, or nil for nothing.
     public var pointerText: String? {
         if let hint { return hint.isEmpty ? nil : hint }
