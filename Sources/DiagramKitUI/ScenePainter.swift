@@ -109,9 +109,10 @@ public struct ScenePainter {
             shape.stroke?.color = color
             if shape.fill == nil { shape.stroke?.width += width }
         } else if shape.fill != nil {
-            shape.stroke = shape.stroke ?? .init(color, width: 0)
-            shape.stroke?.color = color
-            shape.stroke?.width = max(shape.stroke?.width ?? 0, width)
+            var border = shape.stroke ?? .init(color, width: 0)
+            border.color = color
+            border.width = max(border.width, width)
+            shape.stroke = border
         }
         return shape
     }
@@ -199,7 +200,7 @@ public struct ScenePainter {
         var attributes: [CFString: Any] = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: text.color.cgColor]
         if text.tracking != 0 { attributes[kCTKernAttributeName] = text.tracking }
         if let language = text.language { attributes[kCTLanguageAttributeName] = language }
-        if text.isRightToLeft { attributes[kCTWritingDirectionAttributeName] = [NSNumber(value: CTWritingDirection.rightToLeft.rawValue | kCTWritingDirectionEmbedding)] }
+        if text.isRightToLeft { attributes[kCTWritingDirectionAttributeName] = [NSNumber(value: Int(CTWritingDirection.rightToLeft.rawValue) | kCTWritingDirectionEmbedding)] }
         func line(_ attributes: [CFString: Any]) -> CTLine {
             CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, text.string as CFString, attributes as CFDictionary))
         }

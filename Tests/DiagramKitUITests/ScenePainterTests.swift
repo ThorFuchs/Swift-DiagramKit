@@ -100,6 +100,11 @@ private func pixel(_ image: CGImage, _ x: Double, _ y: Double, scale: Double = 2
 }
 
 #if canImport(AppKit) && !targetEnvironment(macCatalyst)
+/// Tests never run in the active app, and its first click would only activate the window.
+private final class HostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 /// The view in a window, driven by the events that a mouse makes.
 @MainActor private struct Stage {
     let window: NSWindow
@@ -108,7 +113,7 @@ private func pixel(_ image: CGImage, _ x: Double, _ y: Double, scale: Double = 2
     init(_ view: some View) {
         _ = NSApplication.shared
         window = NSWindow(contentRect: .init(x: 200, y: 200, width: 120, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
-        host = NSHostingView(rootView: view.frame(width: 120, height: 100))
+        host = HostingView(rootView: view.frame(width: 120, height: 100))
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
         settle()

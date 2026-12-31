@@ -96,7 +96,7 @@ public struct DiagramSceneView<Menu: View>: View {
                                                               act: selection == nil && onTap == nil ? nil : { tap($0) }) }
         }
         .aspectRatio(CGSize(width: max(scene.size.width, 1), height: max(scene.size.height, 1)), contentMode: .fit)
-        .frame(maxWidth: scene.size.width, maxHeight: scene.size.height)
+        .frame(idealWidth: scene.size.width, maxWidth: scene.size.width, idealHeight: scene.size.height, maxHeight: scene.size.height)
         .modifier(SceneKeys(isEnabled: selection != nil, move: move, activate: activate, clear: clear))
         #if os(macOS)
         .onCopyCommand(perform: copyCommand)
