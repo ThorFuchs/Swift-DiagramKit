@@ -32,6 +32,8 @@ public struct DiagramArtwork: Equatable, Sendable, Codable {
     /// `mermaid-12.3.0+swift-mermaid.3`. Artwork with equal requests and equal
     /// engine versions is identical.
     public let engineVersion: String
+    /// The drawing with its elements, for a view with selection, or nil if the engine makes none.
+    public var scene: DiagramScene?
 
     public init(language: DiagramLanguage, pdf: Data, svg: String?, width: Double, height: Double,
                 baseline: Double? = nil, engineVersion: String) {

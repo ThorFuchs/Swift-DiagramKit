@@ -101,6 +101,8 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
     public var fills: [DiagramFill] = []
     /// The shape of data marks: corners, gaps, a light gradient and lines.
     public var marks = DiagramMarkStyle()
+    /// How a view marks what the reader selects, or nil for the view's default. Exports ignore it.
+    public var highlight: DiagramHighlight?
 
     public init(fontFamily: String? = nil, fontSize: Double? = nil, ink: DiagramColor? = nil,
                 background: DiagramColor? = nil, lineColor: DiagramColor? = nil, accent: DiagramColor? = nil,
@@ -139,6 +141,7 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         look = try container.decodeIfPresent(DiagramLook.self, forKey: .look) ?? .normal
         fills = try container.decodeIfPresent([DiagramFill].self, forKey: .fills) ?? []
         marks = try container.decodeIfPresent(DiagramMarkStyle.self, forKey: .marks) ?? DiagramMarkStyle()
+        highlight = try container.decodeIfPresent(DiagramHighlight.self, forKey: .highlight)
     }
 
     /// Encodes the values that are set. A style without parts, fills and marks and
@@ -156,10 +159,11 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         if look != .normal { try container.encode(look, forKey: .look) }
         if !fills.isEmpty { try container.encode(fills, forKey: .fills) }
         if !marks.isEmpty { try container.encode(marks, forKey: .marks) }
+        try container.encodeIfPresent(highlight, forKey: .highlight)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts, look, fills, marks
+        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts, look, fills, marks, highlight
     }
 
     /// Whether the style changes nothing.
@@ -185,6 +189,7 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         }
         for fill in fills { try Self.validate(fill) }
         try marks.validate()
+        try highlight?.validate()
         for (part, style) in parts.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             try Self.validate(family: style.fontFamily, size: style.fontSize)
             for (name, value, limit) in [("line width", style.lineWidth, 100.0), ("radius", style.radius, 1000)] {

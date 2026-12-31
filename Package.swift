@@ -13,8 +13,9 @@ import PackageDescription
 //
 // - `DiagramKit`: the engine contract: `DiagramEngine`, `DiagramRequest`,
 //   `DiagramArtwork`, `DiagramError` and `DiagramRegistry`, plus the shared
-//   scene and export as they move here. Swift-Diagrams re-exports it as its
+//   scene (`DiagramScene`) and its SVG. Swift-Diagrams re-exports it as its
 //   `Diagrams` module.
+// - `DiagramKitUI`: the SwiftUI view of a scene. Empty off Apple platforms.
 // - `DiagramKitWeb`: helpers for engines that run JavaScript in JavaScriptCore
 //   or WebKit: `WebDOM` (a deterministic browser surface in three layers:
 //   runtime.js, dom.js, canvas.js), `WebTextMeasurer` (CoreText metrics)
@@ -30,15 +31,18 @@ let package = Package(
     platforms: [.macOS(.v15), .iOS(.v18), .visionOS(.v2)],
     products: [
         .library(name: "DiagramKit", targets: ["DiagramKit"]),
+        .library(name: "DiagramKitUI", targets: ["DiagramKitUI"]),
         .library(name: "DiagramKitWeb", targets: ["DiagramKitWeb"]),
     ],
     targets: [
         .target(name: "DiagramKit"),
+        .target(name: "DiagramKitUI", dependencies: ["DiagramKit"]),
         .target(name: "DiagramKitWeb", dependencies: ["DiagramKit"], resources: [
             .copy("Resources/runtime.js"), .copy("Resources/dom.js"), .copy("Resources/canvas.js"),
             .copy("Resources/rough.js"), .copy("Resources/notebook.js"),
         ]),
         .testTarget(name: "DiagramKitTests", dependencies: ["DiagramKit"]),
+        .testTarget(name: "DiagramKitUITests", dependencies: ["DiagramKitUI"]),
         .testTarget(name: "DiagramKitWebTests", dependencies: ["DiagramKitWeb"]),
     ],
     swiftLanguageModes: [.v6]

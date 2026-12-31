@@ -38,6 +38,19 @@ itself.
   and the width of data lines. An engine that can't draw one keeps the color.
   `DiagramStyle.look` chooses between the normal and the hand-drawn notebook
   look (`DiagramLook`).
+  `DiagramScene` is the drawing that the native engines share: shapes, texts,
+  images and groups with the terms of SVG, and beside them a list of
+  `DiagramElement`s with a stable ID, a role, a label, a text for the pointer
+  and data. `scene.svg()` writes it as SVG on every platform, with a
+  `data-element` on each part. PDF and PNG come from that SVG.
+  `SceneHitTester` finds the element at a point. `DiagramStyle.highlight` says
+  how a selected element looks. An engine that makes a scene puts it in
+  `DiagramArtwork.scene`.
+- **`DiagramKitUI`**: `DiagramSceneView`, the SwiftUI view of a scene, for Apple
+  platforms: text at the pointer, a selection binding, `onElementTap`,
+  `elementMenu` with a context menu for each element, arrow keys, and an
+  accessibility element for each part. `SceneFonts` takes a loader for fonts
+  that aren't installed; Swift-Typography's `coreTextFont(size:)` is one.
 - **`DiagramKitWeb`**: helpers for engines that run JavaScript in
   JavaScriptCore or WebKit:
   - `WebDOM` installs a small deterministic browser surface in three
