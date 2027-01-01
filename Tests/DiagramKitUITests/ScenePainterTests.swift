@@ -155,6 +155,17 @@ private final class HostingView<Content: View>: NSHostingView<Content> {
         settle()
     }
 
+    /// Moves the pointer into the view, without the real pointer: the window doesn't pass such events on, so the view gets them directly.
+    func hover(_ x: Double, _ y: Double) throws {
+        host.updateTrackingAreas()
+        let area = try #require(host.trackingAreas.first), move = try event(.mouseMoved, x, y)
+        host.mouseEntered(with: try #require(NSEvent.enterExitEvent(with: .mouseEntered, location: move.locationInWindow, modifierFlags: [], timestamp: move.timestamp,
+                                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                                    trackingNumber: Int(bitPattern: Unmanaged.passUnretained(area).toOpaque()), userData: nil)))
+        host.mouseMoved(with: move)
+        settle()
+    }
+
     /// The context menu at a point.
     func menu(_ x: Double, _ y: Double) throws -> NSMenu? {
         let press = try event(.rightMouseDown, x, y)
@@ -195,6 +206,24 @@ private final class HostingView<Content: View>: NSHostingView<Content> {
     menu.performActionForItem(at: index)
     #expect(NSPasteboard.general.string(forType: .string) == "B")
     #expect(try Stage(DiagramSceneView(scene()).copyTitle(nil)).menu(90, 50)?.items.isEmpty ?? true)
+}
+
+@MainActor @Test func theHintOfAnElementAppearsAtThePointer() throws {
+    func shows(_ hint: String?) throws -> Bool {
+        var scene = scene()
+        scene.elements[1].hint = hint
+        let stage = Stage(DiagramSceneView(scene))
+        func picture() throws -> Data {
+            let map = try #require(stage.host.bitmapImageRepForCachingDisplay(in: stage.host.bounds))
+            stage.host.cacheDisplay(in: stage.host.bounds, to: map)
+            return try #require(map.tiffRepresentation)
+        }
+        let before = try picture()
+        try stage.hover(90, 30)
+        return try picture() != before
+    }
+    #expect(try shows("Hint of B"))
+    #expect(try !shows(""))
 }
 #endif
 #endif
