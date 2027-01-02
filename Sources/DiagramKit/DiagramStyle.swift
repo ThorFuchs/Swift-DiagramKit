@@ -101,6 +101,10 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
     public var fills: [DiagramFill] = []
     /// The shape of data marks: corners, gaps, a light gradient and lines.
     public var marks = DiagramMarkStyle()
+    /// Where bars have their values, or nil for the engine's choice. An engine that can't place them ignores it.
+    public var values: DiagramValuePlacement?
+    /// How dense the grid behind the values is, or nil for the engine's choice. An engine that has no such levels ignores it.
+    public var grid: DiagramGridDensity?
     /// How a view marks what the reader selects, or nil for the view's default. Exports ignore it.
     public var highlight: DiagramHighlight?
 
@@ -141,6 +145,8 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         look = try container.decodeIfPresent(DiagramLook.self, forKey: .look) ?? .normal
         fills = try container.decodeIfPresent([DiagramFill].self, forKey: .fills) ?? []
         marks = try container.decodeIfPresent(DiagramMarkStyle.self, forKey: .marks) ?? DiagramMarkStyle()
+        values = try container.decodeIfPresent(DiagramValuePlacement.self, forKey: .values)
+        grid = try container.decodeIfPresent(DiagramGridDensity.self, forKey: .grid)
         highlight = try container.decodeIfPresent(DiagramHighlight.self, forKey: .highlight)
     }
 
@@ -159,11 +165,13 @@ public struct DiagramStyle: Hashable, Sendable, Codable {
         if look != .normal { try container.encode(look, forKey: .look) }
         if !fills.isEmpty { try container.encode(fills, forKey: .fills) }
         if !marks.isEmpty { try container.encode(marks, forKey: .marks) }
+        try container.encodeIfPresent(values, forKey: .values)
+        try container.encodeIfPresent(grid, forKey: .grid)
         try container.encodeIfPresent(highlight, forKey: .highlight)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts, look, fills, marks, highlight
+        case fontFamily, fontSize, ink, background, lineColor, accent, palette, parts, look, fills, marks, values, grid, highlight
     }
 
     /// Whether the style changes nothing.
