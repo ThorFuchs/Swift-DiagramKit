@@ -226,6 +226,16 @@ import Testing
     #expect(String(decoding: try encoder.encode(style), as: UTF8.self) == #"{"fontSize":12,"palette":[]}"#)
 }
 
+@Test func valuesAndGridAreWrittenOnlyWhenTheyAreSet() throws {
+    var style = DiagramStyle()
+    #expect(try String(decoding: JSONEncoder().encode(style), as: UTF8.self) == #"{"palette":[]}"#)
+    (style.values, style.grid) = (.insideEnd, .ultraFine)
+    #expect(!style.isEmpty && style != DiagramStyle())
+    #expect(try JSONDecoder().decode(DiagramStyle.self, from: JSONEncoder().encode(style)) == style)
+    let read = try JSONDecoder().decode(DiagramStyle.self, from: Data(#"{"values": "none", "grid": "coarse"}"#.utf8))
+    #expect(read.values == .hidden && read.grid == .coarse)
+}
+
 @Test func partsAreValidated() throws {
     try DiagramStyle(parts: [.edge: DiagramPartStyle(fontSize: 9, lineWidth: 0, radius: 0)]).validate()
     for part in [

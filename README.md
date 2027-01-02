@@ -38,6 +38,8 @@ itself.
   and the width of data lines. An engine that can't draw one keeps the color.
   `DiagramStyle.look` chooses between the normal and the hand-drawn notebook
   look (`DiagramLook`).
+  `DiagramStyle.values` places the values of bars and `DiagramStyle.grid` says
+  how dense their grid is; without them the engine decides.
   `DiagramScene` is the drawing that the native engines share: shapes, texts,
   images and groups with the terms of SVG, and beside them a list of
   `DiagramElement`s with a stable ID, a role, a label, a text for the pointer
